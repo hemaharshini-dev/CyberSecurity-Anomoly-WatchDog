@@ -1,95 +1,148 @@
-# CyberSecurity-Anomoly-WatchDog
+# 🛡️ CyberSecurity-Anomaly-WatchDog
 
-This project uses the Pathway framework to detect anomalies in real-time from a stream of log data. It also includes a web-based dashboard to view the detected anomalies.
+**Real-time Cyber Security Threat Detection & Monitoring System**
 
-## Features
+CyberSecurity-Anomaly-WatchDog is a comprehensive real-time anomaly detection system designed to identify security threats from continuous log streams. Leveraging the power of **Pathway** for high-throughput data processing and a modern **React** dashboard for visualization, it provides immediate insights into potential security incidents such as failed logins, impossible travel, and blacklisted location access.
 
-- Real-time anomaly detection using Pathway.
-- Rule-based detection of various security threats.
-- Generation of CSV reports for each detected anomaly.
-- A web dashboard to visualize the detected anomalies in real-time.
-- **Interactive Visualizations:** Charts and graphs to visualize anomaly data.
-- **Real-time Log Viewer:** A live-updating view of raw log data.
-- **Custom Rule Management:** Frontend and API for CRUD operations on custom anomaly detection rules.
-- **Notification Configuration Management:** Frontend and API for CRUD operations on notification configurations.
+---
 
-## Installation
+## 🚀 Tech Stack
 
-1.  **Clone the repository:**
+### Backend
+*   **Python**: Core programming language.
+*   **Pathway**: High-performance real-time data processing framework for anomaly detection.
+*   **Flask**: Lightweight RESTful API server.
+*   **Pandas**: Data manipulation and analysis.
+*   **Geopy**: Geolocation processing for impossible travel detection.
 
-    ```bash
-    git clone https://github.com/your-username/CyberSecurity-Anomoly-WatchDog.git
-    cd CyberSecurity-Anomoly-WatchDog
-    ```
+### Frontend
+*   **React.js**: Modern component-based UI library.
+*   **Material-UI (MUI)**: Enterprise-grade component library for a polished look and feel.
+*   **Recharts**: Composable charting library for data visualization.
+*   **React Router**: declarative routing for the single-page application.
 
-2.  **Create a virtual environment and install backend dependencies:**
+---
 
-    ```bash
-    python3 -m venv venv
-    source venv/bin/activate
-    pip install -r requirements.txt
-    ```
+## ✨ Key Features
 
-3.  **Install frontend dependencies:**
+*   **Real-time Anomaly Detection**: continuous monitoring of log streams using Pathway to detect threats instantly.
+*   **Comprehensive Rule Set**:
+    *   **Failed Logins**: specific patterns of authentication failure.
+    *   **Blacklisted Locations**: Logins from restricted geographical regions.
+    *   **Brute Force Detection**: High frequency of failed attempts.
+    *   **Impossible Travel**: Geographically impossible logins (e.g., USA to Japan in 5 minutes).
+    *   **After-Hours Access**: Successful logins outside business hours.
+*   **Interactive Dashboard**:
+    *   **Live Metrics**: Real-time charts and graphs summarizing threat levels.
+    *   **Log Viewer**: Live scrolling view of raw incoming logs.
+    *   **Rule Management**: Interface to define and manage custom detection rules.
+    *   **Notification Config**: Manage alert preferences and channels.
 
-    ```bash
-    cd frontend
-    npm install
-    cd ..
-    ```
+---
 
-## Usage
+## 🏗️ Architecture
 
-You need to run three components in separate terminals: the log generator, the anomaly detection rules, and the web application (API and frontend).
+The system operates on a modular architecture designed for scalability and real-time performance:
 
-1.  **Terminal 1: Run the log generator:**
+1.  **Log Generator (`log_generator.py`)**: Simulates a continuous stream of user login activity (success/fail, location, timestamp) and writes to `logs.csv`.
+2.  **Pathway Engine (`rule*.py`)**: Multiple independent Python scripts continuously ingest the log stream, apply detection logic, and output anomalies to dedicated CSV files in real-time.
+3.  **API Layer (`api.py`)**: A Flask server exposes endpoints to retrieve anomaly data and manage configurations (Rules, Notifications).
+4.  **Frontend Dashboard**: A React SPA polls the API to display live updates, charts, and management interfaces.
 
-    This script will generate simulated log data and write it to `logs.csv`. This file is dynamic and continuously updated.
+---
 
-    ```bash
-    python log_generator.py
-    ```
+## 🛠️ Installation & Setup
 
-2.  **Terminal 2: Run the anomaly detection rules:**
+### Prerequisites
+*   Python 3.8+
+*   Node.js & npm
 
-    You can run any of the rule scripts to detect specific anomalies. Each script will generate a CSV file with the detected anomalies.
+### 1. Clone the Repository
+```bash
+git clone https://github.com/your-username/CyberSecurity-Anomaly-WatchDog.git
+cd CyberSecurity-Anomaly-WatchDog
+```
 
-    For example, to run `rule1.py`:
-    ```bash
-    python rule1.py
-    ```
-    You can run multiple rule scripts simultaneously.
+### 2. Backend Setup
+Create a virtual environment and install dependencies:
+```bash
+python3 -m venv venv
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
 
-3.  **Terminal 3: Run the Web Dashboard:**
+pip install -r requirements.txt
+```
 
-    This will start the Flask API server and the React frontend.
+### 3. Frontend Setup
+Install Node.js dependencies:
+```bash
+cd frontend
+npm install
+cd ..
+```
 
-    First, run the API:
-    ```bash
-    source venv/bin/activate
-    python api.py
-    ```
+---
 
-    Then, in a new terminal, run the frontend:
-    ```bash
-    cd frontend
-    npm start
-    ```
-    The dashboard will be available at [http://localhost:3000](http://localhost:3000).
+## 🚦 Usage
 
-## How it works
+To run the full system, you will need **three separate terminal instances**.
 
--   `log_generator.py`: This script generates random log entries with a `user_id`, `location`, `timestamp`, and `login_success` status. It writes these logs to a `logs.csv` file.
+### Terminal 1: Log Generator
+Start the simulation of incoming log data:
+```bash
+python log_generator.py
+```
 
--   **Anomaly Detection Rules:**
-    -   `rule1.py`: Detects all failed login attempts. Output: `failed_logins.csv`
-    -   `rule2.py`: Detects logins from blacklisted locations (Russia, USA). Output: `failed_rule2.csv`
-    -   `rule3.py`: Detects users with multiple failed login attempts (>= 3). Output: `failed_rule3.csv`
-    -   `rule4.py`: Detects successful logins outside of normal business hours (9 AM to 6 PM). Output: `rule4_outside_hours.csv`
-    -   `rule5.py`: Detects multiple failed login attempts for the same user within a 5-minute window. Output: `failed_rule5.csv`
-    -   `fail_success.py`: Detects when a user has a failed login attempt and then a successful one within 5 minutes. Output: `rule5_failed_then_success.csv`
-    -   `rule6.py`: Detects geographically impossible logins (logins from two distant countries within an unrealistic time window). Output: `failed_rule6.csv`
+### Terminal 2: Anomaly Detection Engine
+Run the detection rules. You can run one or multiple specific rules, or a script that runs them all (if available).
+```bash
+# Ensure venv is active
+python rule1.py
+# (Optional) Open additional terminals to run rule2.py, rule3.py, etc. concurrently
+```
 
--   **Web Dashboard:**
-    -   `api.py`: A Flask server that reads the CSV files generated by the anomaly detection rules and exposes them as a REST API. It also provides API endpoints for managing custom rules and notification configurations.
-    -   `frontend/`: A React application that fetches the data from the Flask API and displays it in a user-friendly dashboard. The dashboard shows the detected anomalies for each rule in real-time, provides interactive visualizations, a real-time log viewer, and interfaces for managing custom rules and notification configurations.
+### Terminal 3: Web Dashboard (API + Frontend)
+**Step A: Start the API Server**
+```bash
+# Ensure venv is active
+python api.py
+```
+
+**Step B: Start the React Frontend**
+(Open a new terminal tab/window)
+```bash
+cd frontend
+npm start
+```
+The dashboard will launch automatically at [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 🔮 Future Roadmap
+
+*   **Dynamic Rule Engine**: Fully integrate custom UI-defined rules into the Pathway processing stream.
+*   **Notification Integration**: Connect with SendGrid (Email) and Twilio (SMS) for real-world alerting.
+*   **Database Integration**: Migrate from CSV/JSON storage to PostgreSQL for enterprise-scale persistence.
+*   **Machine Learning**: Implement unsupervised learning models to detect unknown anomaly patterns.
+*   **User Authentication**: Secure the dashboard with role-based access control (RBAC).
+
+---
+
+## 📂 Project Structure
+
+```
+CyberSecurity-Anomaly-WatchDog/
+├── api.py                  # Flask REST API
+├── log_generator.py        # Log simulation script
+├── rule*.py                # Pathway anomaly detection rules
+├── requirements.txt        # Backend dependencies
+├── frontend/               # React Application
+│   ├── src/
+│   │   ├── components/     # Reusable UI components
+│   │   ├── pages/          # Application views
+│   │   └── ...
+│   └── package.json        # Frontend dependencies
+└── ...
+```
