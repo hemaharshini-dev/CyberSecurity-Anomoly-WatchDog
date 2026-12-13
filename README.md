@@ -6,6 +6,23 @@ CyberSecurity-Anomaly-WatchDog is a comprehensive real-time anomaly detection sy
 
 ---
 
+## Optional Groq summaries
+
+Set `GROQ_API_KEY` in the repository root's ignored `.env` file. Keep credentials
+out of the React project. Override `GROQ_MODEL` if needed and restart Flask
+after changing configuration.
+
+Run `python api.py` from the repository root and `npm start` from `frontend`.
+On the dashboard at `http://localhost:3000`, choose **Explain with Groq** on
+a populated card. The Flask route `POST /api/<rule>/explain` sends the rule
+description and matching row count with a fixed prompt. Counts can include
+multiple rows for one incident. Review suggestions against the original logs.
+
+The API caches successful summaries by rule description, count and model
+in memory. Missing credentials or provider failures yield a local summary.
+Regular dashboard polling never calls Groq. Keep this development API local.
+The endpoint has no user authentication or per-user spending limits.
+
 ## 🚀 Tech Stack
 
 ### Backend

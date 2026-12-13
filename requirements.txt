@@ -1,5 +1,5 @@
 pathway[xpack-llm]
-google-generativeai
+groq>=1,<2
 python-dotenv
 geopy
 Flask

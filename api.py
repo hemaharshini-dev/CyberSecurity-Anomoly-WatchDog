@@ -4,12 +4,68 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 import json
 import uuid
+from pathlib import Path
+from dotenv import load_dotenv
+from functools import lru_cache
+
+load_dotenv(Path(__file__).with_name('.env'))
 
 app = Flask(__name__)
 CORS(app)
 
 RULES_FILE = 'custom_rules.json'
 NOTIFICATIONS_FILE = 'notification_configs.json'
+
+RULE_OUTPUTS = {
+    'rule1': ('failed_logins.csv', 'Failed login attempts'),
+    'rule2': ('failed_rule2.csv', 'Logins from blocklisted locations'),
+    'rule3': ('failed_rule3.csv', 'Failed attempts for accounts with at least three failures across the stream'),
+    'rule4': ('rule4_outside_hours.csv', 'Successful logins before 09:00 or from 18:00 onward'),
+    'rule5': ('failed_rule5.csv', 'Starts of five-minute windows with at least three login failures'),
+    'fail_success': ('rule5_failed_then_success.csv', 'Failure and subsequent success pairs within five minutes'),
+    'rule6': ('failed_rule6.csv', 'Login pairs flagged for potentially impossible travel'),
+}
+
+
+@lru_cache(maxsize=128)
+def explain_count(description, count, model):
+    from groq import Groq
+    with Groq(timeout=12, max_retries=0) as client:
+        result = client.chat.completions.create(
+            model=model, max_completion_tokens=180,
+            messages=[
+                {'role': 'system', 'content': (
+                    'Explain a login detection in three short sentences. Give one possible benign '
+                    'cause and one concrete analyst check. Only the rule and matching row count '
+                    'are known. Do not infer unique incidents, compromise, trends or severity.'
+                )},
+                {'role': 'user', 'content': f'{description}. Matching rows: {count}.'},
+            ],
+        )
+    summary = (result.choices[0].message.content or '').strip()
+    if not summary:
+        raise ValueError('Empty summary')
+    return summary
+
+
+@app.post('/api/<rule>/explain')
+def explain_rule(rule):
+    if rule not in RULE_OUTPUTS:
+        return jsonify(error='Unknown rule'), 404
+    if request.origin and request.origin not in ('http://localhost:3000', 'http://127.0.0.1:3000'):
+        return jsonify(error='Origin denied'), 403
+    filename, description = RULE_OUTPUTS[rule]
+    count = len(read_csv_safe(filename))
+    if not count:
+        return jsonify(count=0, source='local', summary='No matching rows to explain.')
+    if os.getenv('GROQ_API_KEY'):
+        try:
+            summary = explain_count(description, count, os.getenv('GROQ_MODEL') or 'llama-3.3-70b-versatile')
+            return jsonify(count=count, source='Groq', summary=summary)
+        except Exception as exc:
+            # Provider errors can include sensitive request details.
+            app.logger.warning('Summary unavailable (%s)', type(exc).__name__)
+    return jsonify(count=count, source='local', summary=f'{description}. AI summary unavailable.')
 
 def read_csv_safe(file_path):
     if os.path.exists(file_path) and os.path.getsize(file_path) > 0:
@@ -52,7 +108,7 @@ def write_notifications(notifications):
 
 @app.route('/api/rule1')
 def get_rule1_data():
-    df = read_csv_safe('failed_logins.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule1'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/rule1_with_llm')
@@ -62,32 +118,32 @@ def get_rule1_with_llm_data():
 
 @app.route('/api/rule2')
 def get_rule2_data():
-    df = read_csv_safe('failed_rule2.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule2'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/rule3')
 def get_rule3_data():
-    df = read_csv_safe('failed_rule3.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule3'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/rule4')
 def get_rule4_data():
-    df = read_csv_safe('rule4_outside_hours.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule4'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/rule5')
 def get_rule5_data():
-    df = read_csv_safe('failed_rule5.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule5'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/fail_success')
 def get_fail_success_data():
-    df = read_csv_safe('rule5_failed_then_success.csv')
+    df = read_csv_safe(RULE_OUTPUTS['fail_success'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/rule6')
 def get_rule6_data():
-    df = read_csv_safe('failed_rule6.csv')
+    df = read_csv_safe(RULE_OUTPUTS['rule6'][0])
     return jsonify(df.to_dict(orient='records'))
 
 @app.route('/api/logs')
@@ -162,4 +218,4 @@ def handle_single_notification(notification_id):
         return jsonify({'message': 'Notification deleted'}), 204
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run()
