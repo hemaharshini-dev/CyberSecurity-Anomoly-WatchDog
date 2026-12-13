@@ -2,11 +2,7 @@ import pathway as pw
 from datetime import datetime, timedelta
 
 # Define CSV schema
-class LogSchema(pw.Schema):
-    user_id: str
-    location: str
-    timestamp: str
-    login_success: int
+from log_schema import LogSchema
 
 # Read CSV
 logs = pw.io.csv.read("logs.csv", mode="streaming", schema=LogSchema)

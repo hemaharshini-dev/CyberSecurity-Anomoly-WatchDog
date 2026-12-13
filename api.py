@@ -13,7 +13,21 @@ NOTIFICATIONS_FILE = 'notification_configs.json'
 
 def read_csv_safe(file_path):
     if os.path.exists(file_path) and os.path.getsize(file_path) > 0:
-        return pd.read_csv(file_path)
+        try:
+            df = pd.read_csv(file_path, keep_default_na=False)
+        except pd.errors.EmptyDataError:
+            return pd.DataFrame()
+        if 'diff' not in df or df.empty:
+            return df
+
+        # Pathway emits a signed change per payload. Processing time can
+        # differ between an insertion and its eventual withdrawal.
+        payload = [name for name in df if name not in ('time', 'diff')]
+        df['diff'] = pd.to_numeric(df['diff'], errors='coerce')
+        df = df.loc[df['diff'].isin([-1, 1])]
+        balance = df.groupby(payload, sort=False, dropna=False, as_index=False)['diff'].sum()
+        copies = balance.pop('diff').clip(lower=0).astype(int)
+        return balance.loc[balance.index.repeat(copies)]
     return pd.DataFrame()
 
 def read_rules():

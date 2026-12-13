@@ -4,3 +4,4 @@ python-dotenv
 geopy
 Flask
 Flask-Cors
+pandas

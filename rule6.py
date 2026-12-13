@@ -3,11 +3,7 @@ from datetime import datetime
 from geopy.distance import geodesic
 
 # Define schema for the input data.
-class LogSchema(pw.Schema):
-    user_id: str
-    location: str
-    timestamp: str
-    login_success: int
+from log_schema import LogSchema
 
 # Define a dictionary to map city names to their geographical coordinates.
 city_coords = {

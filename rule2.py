@@ -1,10 +1,6 @@
 import pathway as pw
 
-class LogSchema(pw.Schema):
-    user_id: str
-    location: str
-    timestamp: str
-    login_success: int
+from log_schema import LogSchema
 
 # Read logs.csv in streaming mode
 t = pw.io.csv.read(
