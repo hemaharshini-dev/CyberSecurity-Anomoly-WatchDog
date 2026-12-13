@@ -62,7 +62,7 @@ The endpoint has no user authentication or per-user spending limits.
 The system operates on a modular architecture designed for scalability and real-time performance:
 
 1.  **Log Generator (`log_generator.py`)**: Simulates a continuous stream of user login activity (success/fail, location, timestamp) and writes to `logs.csv`.
-2.  **Pathway Engine (`rule*.py`)**: Multiple independent Python scripts continuously ingest the log stream, apply detection logic, and output anomalies to dedicated CSV files in real-time.
+2.  **Pathway Engine (pipeline.py)** reads one stream and writes seven CSV outputs. The original standalone scripts remain available for comparison.
 3.  **API Layer (`api.py`)**: A Flask server exposes endpoints to retrieve anomaly data and manage configurations (Rules, Notifications).
 4.  **Frontend Dashboard**: A React SPA polls the API to display live updates, charts, and management interfaces.
 
@@ -104,28 +104,52 @@ cd ..
 
 ## 🚦 Usage
 
-To run the full system, you will need **three separate terminal instances**.
+### Windows or Linux finite demo
 
-### Terminal 1: Log Generator
-Start the simulation of incoming log data:
-```bash
-python log_generator.py
-```
+From the project root with the Python environment active, use a fresh folder for
+each run. If the demo already exists, skip the first two commands.
 
-### Terminal 2: Anomaly Detection Engine
-Run the detection rules. You can run one or multiple specific rules, or a script that runs them all (if available).
-```bash
-# Ensure venv is active
-python rule1.py
-# (Optional) Open additional terminals to run rule2.py, rule3.py, etc. concurrently
-```
-
-### Terminal 3: Web Dashboard (API + Frontend)
-**Step A: Start the API Server**
-```bash
-# Ensure venv is active
+~~~powershell
+python log_generator.py --output simulation/logs.csv --seed 42 --start 2026-12-01T09:00 --count 500 --interval 0
+python replay.py --folder simulation
+$env:SENTINELOPS_DATA_DIR = "simulation"
 python api.py
-```
+~~~
+
+On Linux, use `export SENTINELOPS_DATA_DIR=simulation` in place of the PowerShell
+assignment. Replay computes a finite snapshot in Python. It does not exercise
+Pathway. Unset the variable to use the original root CSVs again.
+
+### Linux streaming demo
+
+Install requirements in Linux. Start the generator and wait for the first row,
+then run each remaining command in a separate terminal from the project root.
+
+~~~bash
+python log_generator.py --output simulation/live/logs.csv --scenario mixed --interval 2
+python pipeline.py --folder simulation/live --mode streaming
+SENTINELOPS_DATA_DIR=simulation/live python api.py
+~~~
+
+Use Ctrl+C to stop. Choose a fresh subdirectory for each run. The pipeline
+refuses to overwrite existing outputs. For a finite Pathway run, generate a
+fixed count in a fresh folder and select `--mode static` instead of replay.
+
+The generator uses synthetic local event time. The interval controls playback
+speed. Scenarios include normal, burst, recovery, travel, after-hours and mixed.
+The original root logs.csv retains four columns. New demo files add event ID,
+documentation IP address and device ID. These extra fields stay out of AI prompts.
+
+Rule 3 counts all failures per user. Rule 5 counts failures within 300 seconds
+of each failure, including both endpoints. Failure-to-success pairs require
+1–300 seconds. Travel compares all attempts 1–3599 seconds apart over 3000 km.
+Temporal bounds constrain matching pairs. No state eviction policy is configured.
+The existing country labels use representative coordinates, so travel is illustrative.
+
+Run `python -m unittest test_api test_summaries test_simulation`. On Linux the
+suite also compares all seven static Pathway outputs with the reference replay.
+
+### React dashboard
 
 **Step B: Start the React Frontend**
 (Open a new terminal tab/window)

@@ -6,3 +6,9 @@ class LogSchema(pw.Schema):
     location: str
     timestamp: str
     login_success: int
+
+
+class SimulatedLogSchema(LogSchema):
+    event_id: str
+    ip_address: str
+    device_id: str

@@ -38,3 +38,5 @@ Thumbs.db
 # dotenv environment files
 .env
 .env.local
+
+/simulation/

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from dotenv import load_dotenv
 from functools import lru_cache
+from detections import RULE_OUTPUTS
 
 load_dotenv(Path(__file__).with_name('.env'))
 
@@ -15,17 +16,6 @@ CORS(app)
 
 RULES_FILE = 'custom_rules.json'
 NOTIFICATIONS_FILE = 'notification_configs.json'
-
-RULE_OUTPUTS = {
-    'rule1': ('failed_logins.csv', 'Failed login attempts'),
-    'rule2': ('failed_rule2.csv', 'Logins from blocklisted locations'),
-    'rule3': ('failed_rule3.csv', 'Failed attempts for accounts with at least three failures across the stream'),
-    'rule4': ('rule4_outside_hours.csv', 'Successful logins before 09:00 or from 18:00 onward'),
-    'rule5': ('failed_rule5.csv', 'Starts of five-minute windows with at least three login failures'),
-    'fail_success': ('rule5_failed_then_success.csv', 'Failure and subsequent success pairs within five minutes'),
-    'rule6': ('failed_rule6.csv', 'Login pairs flagged for potentially impossible travel'),
-}
-
 
 @lru_cache(maxsize=128)
 def explain_count(description, count, model):
@@ -68,6 +58,7 @@ def explain_rule(rule):
     return jsonify(count=count, source='local', summary=f'{description}. AI summary unavailable.')
 
 def read_csv_safe(file_path):
+    file_path = Path(os.getenv("SENTINELOPS_DATA_DIR", ".")) / file_path
     if os.path.exists(file_path) and os.path.getsize(file_path) > 0:
         try:
             df = pd.read_csv(file_path, keep_default_na=False)
@@ -149,7 +140,7 @@ def get_rule6_data():
 @app.route('/api/logs')
 def get_logs():
     try:
-        with open('logs.csv', 'r') as f:
+        with open(Path(os.getenv('SENTINELOPS_DATA_DIR', '.')) / 'logs.csv', 'r') as f:
             logs = f.readlines()
         return jsonify(logs)
     except FileNotFoundError:
