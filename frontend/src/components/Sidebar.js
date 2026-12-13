@@ -1,6 +1,7 @@
 import React from 'react';
 import { List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import FindInPageIcon from '@mui/icons-material/FindInPage';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import DescriptionIcon from '@mui/icons-material/Description';
 import RuleIcon from '@mui/icons-material/Rule';
@@ -15,6 +16,10 @@ const Sidebar = () => {
           <DashboardIcon />
         </ListItemIcon>
         <ListItemText primary="Dashboard" />
+      </ListItem>
+      <ListItem button component={Link} to="/incidents">
+        <ListItemIcon><FindInPageIcon /></ListItemIcon>
+        <ListItemText primary="Incidents" />
       </ListItem>
       <ListItem button component={Link} to="/visualizations">
         <ListItemIcon>

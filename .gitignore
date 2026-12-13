@@ -40,3 +40,4 @@ Thumbs.db
 .env.local
 
 /simulation/
+/.venv-ubuntu/

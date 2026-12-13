@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from functools import lru_cache
 from detections import RULE_OUTPUTS
+from correlation import correlate_alerts
 
 load_dotenv(Path(__file__).with_name('.env'))
 
@@ -76,6 +77,38 @@ def read_csv_safe(file_path):
         copies = balance.pop('diff').clip(lower=0).astype(int)
         return balance.loc[balance.index.repeat(copies)]
     return pd.DataFrame()
+
+@lru_cache(maxsize=1)
+def incident_snapshot(versions):
+    return correlate_alerts({
+        rule: read_csv_safe(path).to_dict("records")
+        for rule, path, _, _ in versions
+    })
+
+
+@app.get('/api/incidents')
+def get_incidents():
+    page = request.args.get("page", 1, type=int)
+    priority = request.args.get("priority", "all")
+    if page < 1 or priority not in ("all", "high", "medium"):
+        return jsonify(error="Invalid page or priority"), 400
+    folder = Path(os.getenv("SENTINELOPS_DATA_DIR", ".")).resolve()
+    versions = []
+    try:
+        for rule, (filename, _) in RULE_OUTPUTS.items():
+            path = folder / filename
+            if path.exists():
+                stat = path.stat()
+                versions.append((rule, path, stat.st_mtime_ns, stat.st_size))
+        items = incident_snapshot(tuple(versions))
+    except (ValueError, KeyError, OSError, TypeError):
+        return jsonify(error="Detection data unavailable. Retry after the next update."), 503
+    if priority != "all":
+        items = [item for item in items if item["priority"] == priority]
+    offset = (page - 1) * 20
+    return jsonify(items=items[offset:offset + 20], total=len(items), page=page, page_size=20,
+                   missing=[key for key, (name, _) in RULE_OUTPUTS.items() if not (folder / name).exists()])
+
 
 def read_rules():
     if os.path.exists(RULES_FILE):

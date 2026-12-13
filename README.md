@@ -6,6 +6,48 @@ CyberSecurity-Anomaly-WatchDog is a comprehensive real-time anomaly detection sy
 
 ---
 
+## Ubuntu 22.04 local setup
+
+Use a Linux checkout with Python 3.10, python3-venv, Node.js 22 and npm.
+Keep it separate from the Windows checkout because npm installs platform-specific
+dependencies. From the repository root run
+
+```bash
+bash ubuntu.sh setup
+bash ubuntu.sh check
+bash ubuntu.sh start
+```
+
+Setup creates `.venv-ubuntu` and installs the locked frontend dependencies.
+The check runs the backend tests including static Pathway comparison, React tests
+and a frontend production build. The manual Ubuntu application check workflow
+runs the same setup and checks without credentials.
+
+Start launches the simulator, Pathway, Flask and React. Open
+[the dashboard](http://localhost:3000) and use Ctrl+C in the launcher terminal
+to stop all four processes. Each run keeps its CSVs under a new
+`simulation/live-*` directory. The original root CSV files stay unchanged.
+For AI summaries, configure the ignored backend `.env` in the Linux checkout.
+
+## Incident review
+
+Open **Incidents** to review the current rule outputs. The page refreshes every
+10 seconds. Expand a result to inspect the latest matching row and total row
+count per rule. The API accepts `GET /api/incidents?page=1&priority=all`
+with 20 results per page and optional `high` or `medium` filtering.
+
+Correlation assumes one organization per dataset. It groups detections by user
+and fixed local quarter-hour, using the later timestamp for pairs. Events across
+a quarter-hour boundary are separate. Rules 1, 3 and 5 count as one failure
+signal. At least two signal types are required. A failure followed by success
+alone is suppressed unless a failure burst or another signal is present.
+Rapid travel or a burst plus subsequent-success detection in the same group
+raises priority to high. Other groups receive medium priority. This heuristic
+does not establish that the same attempt caused both alerts.
+
+Results are computed from CSV snapshots, including withdrawals. They have no
+persistent case history. Missing rule files produce a partial view and a warning.
+
 ## Optional Groq summaries
 
 Set `GROQ_API_KEY` in the repository root's ignored `.env` file. Keep credentials
