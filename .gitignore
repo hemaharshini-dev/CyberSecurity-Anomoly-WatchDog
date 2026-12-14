@@ -40,7 +40,7 @@ Thumbs.db
 .env.local
 
 /simulation/
-# Generated inputs and detection outputs. Keep sample-data/logs.csv tracked.
+# Generated inputs and detection outputs.
 /logs.csv
 failed_logins.csv
 failed_rule2.csv

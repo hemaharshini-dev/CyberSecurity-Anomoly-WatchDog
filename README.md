@@ -2,13 +2,13 @@
 
 SentinelOps is a local security operations dashboard for investigating synthetic login activity. It streams events through Apache Kafka or CSV, runs seven Pathway detections and groups related signals into incidents. Analysts can review evidence, record decisions and request a second person's approval.
 
-**[Live benchmark results](#live-benchmark-results) · [Windows setup](WSL_GUIDE.md) · [Operating reference](OPERATIONS.md) · [Architecture and demo](PROJECT_EXPLANATION.md) · [Test results](VERIFICATION.md)**
+**[Live benchmark results](#live-benchmark-results) · [Windows setup](docs/WSL_GUIDE.md) · [Operating reference](docs/OPERATIONS.md) · [Architecture and demo](docs/PROJECT_EXPLANATION.md) · [Test results](docs/VERIFICATION.md)**
 
 ## Run from Windows
 
 Open PowerShell in the folder containing `sentinel.ps1`. The browser runs on Windows. Python, Node.js, Kafka and PostgreSQL run inside WSL 2.
 
-**First use on a new machine** — Follow the [WSL guide](WSL_GUIDE.md) to initialize the `Ubuntu-22.04` distribution and create a regular Linux user. Then run the following commands once.
+**First use on a new machine** — Follow the [WSL guide](docs/WSL_GUIDE.md) to initialize the `Ubuntu-22.04` distribution and create a regular Linux user. Then run the following commands once.
 
 ```powershell
 .\sentinel.ps1 status
@@ -16,7 +16,7 @@ Open PowerShell in the folder containing `sentinel.ps1`. The browser runs on Win
 .\sentinel.ps1 account
 ```
 
-Choose a SentinelOps admin password of at least 15 characters. The application account is separate from the Linux account. To enable persistent cases and investigation reports, complete [PostgreSQL setup](WSL_GUIDE.md#3-configuration-and-data).
+Choose a SentinelOps admin password of at least 15 characters. The application account is separate from the Linux account. To enable persistent cases and investigation reports, complete [PostgreSQL setup](docs/WSL_GUIDE.md#3-configuration-and-data).
 
 **Already set up?** Start the full application with one command.
 
@@ -33,11 +33,11 @@ Wait for the frontend to compile, then open **[localhost:3000](http://localhost:
 | `.\sentinel.ps1 resume live-XXXXXXXX` | Resume a stopped run using its actual folder name printed at startup |
 | `.\sentinel.ps1 shell` | Open the managed Linux workspace for account management and diagnostics |
 
-Keep the Windows checkout in the same location and edit source files there. The launcher refreshes a private Linux copy before starting. Accounts, dependencies, runs and checkpoints stay in that workspace. [Recovery and replay instructions](OPERATIONS.md#live-state-and-restart-on-wsl) explain which files to preserve.
+Keep the Windows checkout in the same location and edit source files there. The launcher refreshes a private Linux copy before starting. Accounts, dependencies, runs and checkpoints stay in that workspace. [Recovery and replay instructions](docs/OPERATIONS.md#live-state-and-restart-on-wsl) explain which files to preserve.
 
 ## Inspect the input and follow an incident
 
-1. **[Log viewer](http://localhost:3000/logs)** — Sign in as an analyst or admin and select **Live logs**. The viewer refreshes every two seconds. The simulator generates a new event every two seconds by default. The repository's [sample-data/logs.csv](sample-data/logs.csv) is a separate sample dataset.
+1. **[Log viewer](http://localhost:3000/logs)** — Sign in as an analyst or admin and select **Live logs**. The viewer refreshes every two seconds. The simulator generates a new event every two seconds by default.
 2. **Dashboard → Rule details** — Compare the raw rows with matches from each rule. One login can contribute to several detections.
 3. **Dashboard → Overview** — Review the incident totals, priority distribution and hourly or daily activity. The charts use the dataset clock so historical replays remain visible.
 4. **[Incidents](http://localhost:3000/incidents)** — Expand a result to inspect evidence. With PostgreSQL enabled, open **View history** to assign a case, add notes, download a report or propose remediation.
@@ -45,7 +45,7 @@ Keep the Windows checkout in the same location and edit source files there. The 
 
 ### Input fields
 
-The [simulator](log_generator.py) produces these fields. Older CSV samples can use just the first four.
+The [simulator](backend/log_generator.py) produces these fields. Each live run generates its own input. To create a repeatable dataset, follow the [seeded demo](docs/PROJECT_EXPLANATION.md#reproducible-presentation-dataset).
 
 | Field | Meaning |
 | --- | --- |
@@ -71,7 +71,7 @@ flowchart LR
     A -. Optional analysis .-> G[Groq]
 ```
 
-The [unified pipeline](pipeline.py) handles all seven built-in detections. The [reference replay](replay.py) independently calculates expected results for testing.
+The [unified pipeline](backend/pipeline.py) handles all seven built-in detections. The [reference replay](backend/replay.py) independently calculates expected results for testing.
 
 | Signal | Trigger |
 | --- | --- |
@@ -83,11 +83,11 @@ The [unified pipeline](pipeline.py) handles all seven built-in detections. The [
 | Success after failure | Success 1–300 seconds after a failure for the same account |
 | Rapid travel | Two attempts more than 3,000 km apart and 1–3,599 seconds apart |
 
-[Correlation](correlation.py) groups distinct signals by account and fixed 15-minute window. Failure rules count as one signal type. A single failure followed by a success is insufficient on its own. Priority guides review and cannot establish compromise. Admins can also configure [custom rules](OPERATIONS.md#dynamic-login-rules).
+[Correlation](backend/correlation.py) groups distinct signals by account and fixed 15-minute window. Failure rules count as one signal type. A single failure followed by a success is insufficient on its own. Priority guides review and cannot establish compromise. Admins can also configure [custom rules](docs/OPERATIONS.md#dynamic-login-rules).
 
 ## Configuration and access
 
-Use one optional backend [`.env` template](.env.example) beside `api.py`. Keep secrets out of the frontend and Git. Restart the launcher after editing settings.
+Use one optional backend [`.env` template](.env.example) in the repository root. Keep secrets out of the frontend and Git. Restart the launcher after editing settings.
 
 | Setting | Effect |
 | --- | --- |
@@ -97,9 +97,9 @@ Use one optional backend [`.env` template](.env.example) beside `api.py`. Keep s
 | `GROQ_MODEL` | Defaults to `openai/gpt-oss-120b`. Also supports `openai/gpt-oss-20b`. |
 | `SENTINELOPS_AUTO_REPORT_LIMIT=0` | Disables automatic external investigations. Manual requests remain available with a key. |
 
-**Viewers** can inspect incidents and saved reports. **Analysts** can also access raw logs, investigate cases and propose remediation. **Admins** manage rules and notification settings and review other users' proposals. See [account administration](OPERATIONS.md#sign-in-and-permissions).
+**Viewers** can inspect incidents and saved reports. **Analysts** can also access raw logs, investigate cases and propose remediation. **Admins** manage rules and notification settings and review other users' proposals. See [account administration](docs/OPERATIONS.md#sign-in-and-permissions).
 
-The [investigation workflow](OPERATIONS.md#investigation-reports) sends selected rule information and measurements to Groq when enabled. Account names, case notes, exact locations and absolute timestamps stay local. Review generated findings against the evidence. Use synthetic data and keep this development application on localhost.
+The [investigation workflow](docs/OPERATIONS.md#investigation-reports) sends selected rule information and measurements to Groq when enabled. Account names, case notes, exact locations and absolute timestamps stay local. Review generated findings against the evidence. Use synthetic data and keep this development application on localhost.
 
 ## Test and benchmark
 
@@ -113,7 +113,7 @@ Stop the live launcher first. The automated suite uses synthetic data and simula
 | `.\sentinel.ps1 benchmark` | Three seeded trials per engine with 2,000 events each by default |
 | `.\sentinel.ps1 live-benchmark` | One-minute Kafka and Pathway trials with dashboard API polling and temporary PostgreSQL storage |
 
-A successful full run ends with **Automated verification passed.** Open the managed shell and inspect `verification/run-*` for logs and measurements. See [benchmark methodology](VERIFICATION.md#benchmark-method) and [frontend maintenance](frontend/README.md).
+A successful full run ends with **Automated verification passed.** Open the managed shell and inspect `verification/run-*` for logs and measurements. See [benchmark methodology](docs/VERIFICATION.md#benchmark-method) and [frontend maintenance](frontend/README.md).
 
 ## Live benchmark results
 
@@ -187,12 +187,12 @@ A single login can contribute to several rule outputs or pairs. These columns ov
 
 ### Scope and reproducibility
 
-The test used synthetic mixed logins, a local Kafka broker, live Pathway processing, SQLite, Flask and temporary PostgreSQL incident storage. It excluded optional raw PostgreSQL archiving, browser rendering, remote AI and email delivery. The [static batch benchmark](VERIFICATION.md#benchmark-method) measures a different workload.
+The test used synthetic mixed logins, a local Kafka broker, live Pathway processing, SQLite, Flask and temporary PostgreSQL incident storage. It excluded optional raw PostgreSQL archiving, browser rendering, remote AI and email delivery. The [static batch benchmark](docs/VERIFICATION.md#benchmark-method) measures a different workload.
 
-See the [raw live results](benchmark-live-wsl.json) for exact sample times and all 30 API measurements, the [live benchmark method](VERIFICATION.md#live-throughput-method) for resource limits, and the [runner](live_benchmark.py) for the checks.
+See the [raw live results](benchmarks/results/benchmark-live-wsl.json) for exact sample times and all 30 API measurements, the [live benchmark method](docs/VERIFICATION.md#live-throughput-method) for resource limits, and the [runner](benchmarks/live_benchmark.py) for the checks.
 
 ## Troubleshooting
 
 - **No live rows** — Confirm the launcher is still running and the dashboard shows the expected CSV or Kafka source. Check ports 3000, 5000, 9092 and 9093 for competing processes.
-- **History unavailable** — Check PostgreSQL in the managed shell and review [persistent storage](OPERATIONS.md#persistent-incidents-on-wsl-2).
-- **Need a predictable demonstration** — Use the [seeded dataset walkthrough](PROJECT_EXPLANATION.md#reproducible-presentation-dataset).
+- **History unavailable** — Check PostgreSQL in the managed shell and review [persistent storage](docs/OPERATIONS.md#persistent-incidents-on-wsl-2).
+- **Need a predictable demonstration** — Use the [seeded dataset walkthrough](docs/PROJECT_EXPLANATION.md#reproducible-presentation-dataset).

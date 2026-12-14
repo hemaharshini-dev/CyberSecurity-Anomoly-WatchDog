@@ -1,6 +1,6 @@
 # SentinelOps frontend
 
-Use Node.js 22. The [Windows and WSL guide](../WSL_GUIDE.md) covers the full application.
+Use Node.js 22. The [Windows and WSL guide](../docs/WSL_GUIDE.md) covers the full application.
 The frontend uses React, Rsbuild and Jest. Run these commands in this directory
 for frontend-only work.
 

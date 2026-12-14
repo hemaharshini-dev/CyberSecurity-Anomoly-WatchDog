@@ -10,7 +10,7 @@ if ($Action -eq 'status') {
     wsl.exe --list --verbose
     exit $LASTEXITCODE
 }
-$parameters = @('--distribution', $distribution, '--cd', $PSScriptRoot, '--exec', '/bin/bash', './wsl-run.sh', $Action)
+$parameters = @('--distribution', $distribution, '--cd', $PSScriptRoot, '--exec', '/bin/bash', './scripts/wsl-run.sh', $Action)
 if ($Action -eq 'resume') {
     if ($Run -notmatch '^(simulation/)?live-[a-zA-Z0-9_-]+$') {
         throw 'Supply the live run name printed at startup, for example live-12345678.'
