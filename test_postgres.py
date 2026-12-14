@@ -42,6 +42,43 @@ class StoreTests(unittest.TestCase):
         incident_store.initialize()
         incident_store.initialize()
 
+    @patch.dict(os.environ, SENTINELOPS_ARCHIVE_LOGS="1")
+    def test_login_history(self):
+        import event_archive
+        import stream_state
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder / "logs.csv"
+            line = b"alex,London,2026-12-01 09:00:00,1"
+            path.write_bytes(b"user_id,location,timestamp,login_success\n" + (line + b"\n") * 100 + line)
+            cursor, size = event_archive.sync(folder, "one")
+            self.assertEqual(size, 100)
+            with path.open("ab") as stream:
+                stream.write(b"\n")
+            self.assertEqual(event_archive.sync(folder, "one", cursor)[1], 1)
+            event_archive.sync(folder, "one")
+            stream_state.prepare(folder, "topic", 10)
+            sink = stream_state.Sink(folder, "logs")
+            sink.change("a", dict(user_id="alex", location="London", timestamp="2026-12-01 09:00:00",
+                                  login_success=1, event_id="abc", device_id="d", ip_address="192.0.2.1"), 1, True)
+            sink.commit(1)
+            event_archive.sync(folder, "two")
+            event_archive.sync(folder, "two")
+        url = "/api/logs/history"
+        self.assertEqual(signed_client(self, "viewer").get(url).status_code, 403)
+        client = signed_client(self, "analyst")
+        self.assertEqual(client.get(url + "?before=-1").status_code, 400)
+        first = client.get(url + "?source=one&account=alex").json
+        self.assertEqual(len(first["events"]), 100)
+        last = client.get(url + "?source=one&before=" + first["next"]).json
+        self.assertEqual(len(last["events"]), 1)
+        self.assertIsNone(last["next"])
+        self.assertEqual(client.get(url + "?account=other").json["events"], [])
+        kafka = client.get(url + "?source=two").json["events"]
+        self.assertEqual([e["event_id"] for e in kafka], ["abc"])
+        with patch.dict(os.environ, SENTINELOPS_ARCHIVE_LOGS="0"):
+            self.assertEqual(client.get(url).status_code, 503)
+
     def test_archive(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)

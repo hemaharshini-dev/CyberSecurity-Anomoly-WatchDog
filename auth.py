@@ -87,7 +87,7 @@ def install(app):
         if request.endpoint in {"handle_rules", "handle_single_rule", "handle_notifications",
                                 "handle_single_notification", "mail_status"}:
             required = "admin"
-        elif request.endpoint in {"get_logs", "explain_rule"} or (
+        elif request.endpoint in {"get_logs", "log_history", "explain_rule"} or (
                 request.method not in ("GET", "HEAD") and request.endpoint not in {"logout", "read_inbox"}):
             required = "analyst"
         else:

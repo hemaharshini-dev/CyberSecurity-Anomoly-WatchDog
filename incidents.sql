@@ -1,3 +1,15 @@
+CREATE TABLE IF NOT EXISTS sentinel_login_events (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL,
+    event_key text NOT NULL,
+    account text NOT NULL,
+    payload jsonb NOT NULL,
+    archived_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (source, event_key)
+);
+CREATE INDEX IF NOT EXISTS login_source_idx ON sentinel_login_events(source,id DESC);
+CREATE INDEX IF NOT EXISTS login_account_idx ON sentinel_login_events(account,id DESC);
+
 CREATE TABLE IF NOT EXISTS sentinel_incidents (
     source text NOT NULL,
     incident_id text NOT NULL,

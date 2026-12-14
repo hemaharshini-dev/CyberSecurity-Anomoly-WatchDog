@@ -42,9 +42,20 @@ class IncidentTests(unittest.TestCase):
             client = signed_client(self)
             url = "/api/incidents"
             self.assertEqual(len(client.get(url).json["items"]), 20)
+            overview = client.get(url + "?view=overview").json
+            self.assertEqual(overview["accounts"], 21)
+            self.assertEqual(overview["outputs"], 2)
+            self.assertEqual(overview["buckets"][-1]["medium"], 21)
+            self.assertEqual(len(overview["recent"]), 6)
+            self.assertNotIn("row", overview["recent"][0]["timeline"][0])
+            self.assertEqual(client.get(url + "?view=overview&hours=1").status_code, 400)
             self.assertEqual(len(client.get(url + "?page=2").json["items"]), 1)
             self.assertEqual(client.get(url + "?priority=high").json["total"], 0)
             self.assertEqual(client.get(url + "?page=0").status_code, 400)
             with (path / "failed_rule2.csv").open("a") as stream:
                 stream.write(records[0] + ",2,-1\n")
             self.assertEqual(client.get(url).json["total"], 20)
+            weekly = client.get(url + "?view=overview&hours=168").json
+            self.assertEqual(weekly["total"], 20)
+            self.assertEqual(len(weekly["buckets"]), 7)
+            self.assertEqual(weekly["buckets"][-1]["start"], "2026-12-01T00:00:00")

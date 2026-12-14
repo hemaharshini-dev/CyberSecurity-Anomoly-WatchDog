@@ -44,7 +44,7 @@ export default function InvestigationReport({ item, onClose }) {
     const [report, setReport] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(true);
-    const [version, setVersion] = useState('');
+    const [version, setVersion] = useState(item.version || '');
     const [reload, setReload] = useState(0);
     const url = base + '/api/incidents/' + encodeURIComponent(item.id) + '/report?source=' + encodeURIComponent(item.source);
 

@@ -263,6 +263,29 @@ rules and never evaluates user-supplied code. The admin API uses GET and POST
 on /api/rules and PUT and DELETE on /api/rules/<id>. Signed-in users can read
 matches at /api/custom-alerts.
 
+## Security dashboard
+
+After sign-in, **Overview** refreshes every ten seconds. The cards and
+priority chart cover the current run. Accounts flagged counts distinct
+accounts in correlated incidents. High priority indicates review urgency.
+**Rule outputs** measures availability of the seven built-in outputs.
+CSV or Kafka identifies the input, and Archive shows incident sync status.
+These indicators cannot establish that a producer is still running.
+
+Choose **24h** or **7d** for hourly or daily incident counts. Each incident
+is counted once at its latest match, using the dataset clock. The last
+bucket includes the most recent match, so replays work with historical data.
+Hover or focus a bar for exact counts. The time range applies to this chart
+only. If a refresh fails, the dashboard keeps the last successful snapshot.
+
+Select one of the six recent incidents to inspect the latest match and row
+count for each contributing rule. **Open investigation report** requests
+that exact evidence version after PostgreSQL sync. Opening the report
+does not contact Groq. **View all** opens the paginated incident queue.
+**Rule details** loads the individual detection tables and summary actions.
+Use the toolbar to switch themes. On narrow screens, use the menu to
+access navigation and sign out.
+
 ## Incident review
 
 Open **Incidents** to review the current rule outputs. The page refreshes every
@@ -330,6 +353,32 @@ For isolated tests, run `python check_postgres.py` as a non-root user with
 and is removed after testing. The Ubuntu workflow uses a PostgreSQL 14 service
 and a separate test schema. Never point `SENTINELOPS_TEST_DATABASE_URL` at
 an operational database.
+
+## Optional raw login archive
+
+With PostgreSQL configured, add `SENTINELOPS_ARCHIVE_LOGS=1` to the backend
+`.env` and restart the API. This is off by default. The worker imports existing
+events and checks for new ones every five seconds in batches of up to 1,000.
+It reads the active run's append-only `logs.csv` or committed Kafka login
+rows in `stream.sqlite3`. It runs independently of incident detection.
+
+Analysts and admins can open the log viewer and choose **Archive**. Search
+by exact source or account, or leave both blank to browse across runs.
+`GET /api/logs/history?source=demo&account=alex` returns up to 100 rows
+in descending archive ID order. Use the returned `next` as `before` for
+the next page with the same filters. Search again for the newest rows.
+
+Use a distinct source per run and keep its input append-only. The worker
+rescans on restart. Identical simulated events with an event ID are stored
+once per source. Four-column logs use the row's byte position and content
+to distinguish repeated attempts. Use one record per line with a final
+newline. Incomplete trailing lines wait for completion. Malformed records
+block their batch until corrected. Check the API log for retry errors.
+
+The database retains account names, locations, outcomes, timestamps and
+available event, IP and device identifiers indefinitely. Limit database
+and backup access accordingly. Turning the flag off and restarting stops
+collection and disables the history endpoint. Existing records remain.
 
 ## Analyst workflow
 
@@ -593,7 +642,7 @@ The dashboard will launch automatically at [http://localhost:3000](http://localh
 ## 🔮 Future Roadmap
 
 *   **Dynamic Rule Engine**: Move snapshot evaluation into incremental Pathway operators for larger feeds.
-*   **Database Integration**: Extend PostgreSQL persistence to raw events.
+*   **Database Integration**: Add configurable retention for archived login events.
 *   **Machine Learning**: Implement unsupervised learning models to detect unknown anomaly patterns.
 *   **Identity**: Integrate organization-managed sign-in.
 

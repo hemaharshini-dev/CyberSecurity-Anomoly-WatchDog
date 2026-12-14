@@ -6,7 +6,9 @@ import json
 import uuid
 import threading
 import time
+from datetime import datetime, timedelta
 import incident_store
+import event_archive
 import custom_engine
 import stream_state
 import reports
@@ -158,12 +160,41 @@ def archive_loop():
         time.sleep(5)
 
 
+def dashboard_snapshot(items, folder, versions, hours):
+    # Anchor replay charts to the dataset clock, including historical demo runs.
+    step = 1 if hours == 24 else 24
+    count = hours // step
+    buckets = []
+    if items:
+        latest = max(datetime.fromisoformat(item["latest"]) for item in items)
+        end = latest.replace(hour=latest.hour // step * step, minute=0, second=0, microsecond=0)
+        start = end - timedelta(hours=(count - 1) * step)
+        buckets = [dict(start=(start + timedelta(hours=i * step)).isoformat(), high=0, medium=0)
+                   for i in range(count)]
+        for item in items:
+            index = (datetime.fromisoformat(item["latest"]) - start) // timedelta(hours=step)
+            if 0 <= index < len(buckets):
+                buckets[index][item["priority"]] += 1
+    source = os.getenv("SENTINELOPS_SOURCE") or folder.name
+    recent = []
+    for item in items[:6]:
+        summary = {k: item[k] for k in ("id", "user_id", "latest", "priority", "signals")}
+        summary["timeline"] = [dict(rule=e["rule"], latest=e["latest"], count=e["count"])
+                               for e in reversed(item["evidence"])]
+        recent.append(dict(summary, source=source, version=reports.fingerprint(item)))
+    return jsonify(total=len(items), high=sum(i["priority"] == "high" for i in items),
+                   accounts=len({i["user_id"] for i in items}), recent=recent, buckets=buckets,
+                   source=source, outputs=len(versions), expected=len(RULE_OUTPUTS),
+                   input="Kafka" if stream_state.kafka_logs(folder) else "CSV",
+                   archive=archive_status if os.getenv("SENTINELOPS_DATABASE_URL") else "disabled")
+
+
 @app.get('/api/incidents')
 def get_incidents():
     page = request.args.get("page", 1, type=int)
     priority = request.args.get("priority", "all")
     view = request.args.get("view", "live")
-    if not 1 <= page <= 100000000 or priority not in ("all", "high", "medium") or view not in ("live", "history"):
+    if not 1 <= page <= 100000000 or priority not in ("all", "high", "medium") or view not in ("live", "history", "overview"):
         return jsonify(error="Invalid page or priority"), 400
     if view == "history":
         if not os.getenv("SENTINELOPS_DATABASE_URL"):
@@ -176,6 +207,11 @@ def get_incidents():
     try:
         versions = dataset_versions(folder)
         items = incident_snapshot(versions, custom_engine.inputs(folder, RULES_FILE))
+        if view == "overview":
+            hours = request.args.get("hours", "24")
+            if hours not in ("24", "168"):
+                return jsonify(error="Invalid time range"), 400
+            return dashboard_snapshot(items, folder, versions, int(hours))
     except (ValueError, KeyError, OSError, TypeError, incident_store.psycopg.Error):
         return jsonify(error="Detection data unavailable. Retry after the next update."), 503
     if priority != "all":
@@ -351,6 +387,24 @@ def get_rule6_data():
     df = read_csv_safe(RULE_OUTPUTS['rule6'][0])
     return jsonify(df.to_dict(orient='records'))
 
+@app.route('/api/logs/history')
+def log_history():
+    if not event_archive.enabled():
+        return jsonify(error="Raw login archiving is disabled."), 503
+    source = request.args.get("source", "")
+    account = request.args.get("account", "")
+    try:
+        before = int(request.args.get("before", "0"))
+        if not 0 <= before < 2**63 or "\x00" in source + account:
+            raise ValueError()
+    except ValueError:
+        return jsonify(error="Invalid archive filter."), 400
+    try:
+        return jsonify(event_archive.history(source, account, before))
+    except incident_store.psycopg.Error:
+        return jsonify(error="Login archive unavailable."), 503
+
+
 @app.route('/api/logs')
 def get_logs():
     folder = Path(os.getenv("SENTINELOPS_DATA_DIR", ".")).resolve()
@@ -428,6 +482,8 @@ if __name__ == '__main__':
             threading.Thread(target=auto_reports, args=(limit,), daemon=True).start()
     folder = Path(os.getenv("SENTINELOPS_DATA_DIR", ".")).resolve()
     source = os.getenv("SENTINELOPS_SOURCE") or folder.name
+    if event_archive.enabled():
+        threading.Thread(target=event_archive.worker, daemon=True, args=(folder, source, app.logger)).start()
     threading.Thread(target=notifications.scan_loop, daemon=True,
                      args=(folder, source, notification_key, incident_snapshot, read_notifications)).start()
     threading.Thread(target=notifications.delivery_loop, daemon=True, args=(read_notifications,)).start()

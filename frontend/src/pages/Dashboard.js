@@ -1,5 +1,7 @@
 import React from 'react';
 import AnomalyRuleCard from '../components/AnomalyRuleCard';
+import { Stack, Tab, Tabs, Typography } from '@mui/material';
+import Overview from '../components/Overview';
 
 const rules = [
     { title: 'Custom alerts', endpoint: '/api/custom-alerts' },
@@ -13,9 +15,17 @@ const rules = [
 ];
 
 const Dashboard = () => {
+  const [tab, setTab] = React.useState(0);
   return (
     <>
-      {rules.map(rule => (
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between"
+        alignItems={{ sm: 'center' }} sx={{ mb: 1, borderBottom: 1, borderColor: 'divider' }}>
+        <Typography component="h1" variant="h4" sx={{ pb: 1 }}>Security dashboard</Typography>
+        <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label="Dashboard views">
+          <Tab label="Overview" /><Tab label="Rule details" />
+        </Tabs>
+      </Stack>
+      {tab === 0 ? <Overview /> : rules.map(rule => (
           <AnomalyRuleCard key={rule.title} title={rule.title} endpoint={rule.endpoint} />
       ))}
     </>
