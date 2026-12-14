@@ -71,7 +71,7 @@ class KafkaTests(unittest.TestCase):
         self.assertEqual(settings["auto.offset.reset"], "earliest")
         self.assertNotEqual(settings["group.id"], consumer_settings()["group.id"])
 
-    @unittest.skipUnless(os.getenv("SENTINELOPS_KAFKA_TEST") == "1", "Run bash ubuntu.sh kafka-check")
+    @unittest.skipUnless(os.getenv("SENTINELOPS_KAFKA_TEST") == "1", "Run bash sentinel.sh kafka-check")
     def test_broker_and_pathway(self):
         from api import read_csv_safe
         topic = "sentinel-login-check-" + uuid4().hex

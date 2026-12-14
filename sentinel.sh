@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ $(uname -s) != Linux ]]; then
-    echo "Run this launcher on Ubuntu 22.04." >&2
+    echo "Use sentinel.ps1 from Windows to launch the Linux runtime." >&2
     exit 1
 fi
-py=.venv-ubuntu/bin/python
+py=.venv-linux/bin/python
 pids=()
 cleanup() {
     for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -35,7 +35,7 @@ trap 'exit 130' INT TERM
 case ${1:-start} in
     setup)
         node -e 'if (Number(process.versions.node.split(".")[0]) < 20) throw Error("Use Node 22")'
-        python3 -m venv .venv-ubuntu
+        python3 -m venv .venv-linux
         "$py" -m pip install --upgrade pip
         "$py" -m pip install -r requirements.txt
         npm --prefix frontend ci
@@ -56,17 +56,21 @@ case ${1:-start} in
         shift
         "$py" benchmark.py --pathway "$@"
         ;;
-    verify)
+    verify|live-benchmark)
         umask 077
         mkdir -p verification
-        results=$(mktemp -d "$PWD/verification/run-XXXXXXXX")
-        echo "Verification records: $results"
-        exec > >(tee "$results/checks.log") 2>&1
         if [[ $EUID == 0 ]]; then echo "Run verification as a normal user."; exit 1; fi
         for bin in /usr/lib/postgresql/*/bin; do
             if [[ -x "$bin/initdb" ]]; then export PATH="$bin:$PATH"; break; fi
         done
         command -v initdb pg_ctl
+        if [[ $1 == live-benchmark ]]; then
+            "$py" -u live_benchmark.py
+            exit 0
+        fi
+        results=$(mktemp -d "$PWD/verification/run-XXXXXXXX")
+        echo "Verification records: $results"
+        exec > >(tee "$results/checks.log") 2>&1
         "$py" --version
         node --version
         initdb --version
@@ -84,7 +88,7 @@ case ${1:-start} in
     start|kafka|resume)
         "$py" auth.py bootstrap
         "$py" -c 'import pathway, flask, geopy, pandas'
-        test -x frontend/node_modules/.bin/react-scripts || { echo "Run bash ubuntu.sh setup first"; exit 1; }
+        test -x frontend/node_modules/.bin/rsbuild || { echo "Run bash sentinel.sh setup first"; exit 1; }
         mkdir -p simulation
         if [[ ${1:-start} == resume ]]; then
             SENTINELOPS_DATA_DIR=$(realpath -e "${2:?Supply the original simulation run directory}")
@@ -132,12 +136,12 @@ case ${1:-start} in
         pids+=("$!")
         "$py" api.py &
         pids+=("$!")
-        (cd frontend && CI=true HOST=localhost PORT=3000 BROWSER=none exec node node_modules/react-scripts/scripts/start.js) &
+        (cd frontend && exec node node_modules/@rsbuild/core/bin/rsbuild.js dev) &
         pids+=("$!")
         echo "Dashboard: http://localhost:3000"
         wait -n "${pids[@]}" || exit $?
         echo "A service stopped unexpectedly." >&2
         exit 1
         ;;
-    *) echo "Usage: bash ubuntu.sh [setup|check|verify|benchmark|start|kafka-setup|kafka-check|kafka|resume RUN_DIR]" >&2; exit 2 ;;
+    *) echo "Usage: bash sentinel.sh [setup|check|verify|benchmark|live-benchmark|start|kafka-setup|kafka-check|kafka|resume RUN_DIR]" >&2; exit 2 ;;
 esac

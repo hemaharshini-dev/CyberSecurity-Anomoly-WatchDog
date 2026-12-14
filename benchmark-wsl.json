@@ -1,0 +1,106 @@
+{
+  "utc": "2026-12-14T17:18:38.732680+00:00",
+  "os": "Linux",
+  "release": "6.6.87.2-microsoft-standard-WSL2",
+  "python": "3.10.12",
+  "logical_cpus": 2,
+  "seed": 42,
+  "events": 2000,
+  "warm_requests_per_trial": 50,
+  "resources": {
+    "parent_cpu_seconds": 3.124,
+    "parent_peak_rss_kib": 155580,
+    "child_peak_rss_kib": 239144,
+    "child_cpu_seconds": 5.882
+  },
+  "results": {
+    "replay": {
+      "trials": [
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.24871,
+          "events_per_second": 8041.5,
+          "cold_ms": 47.035,
+          "warm_median_ms": 2.411,
+          "warm_p95_ms": 2.922
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.02835,
+          "events_per_second": 70549.2,
+          "cold_ms": 35.827,
+          "warm_median_ms": 1.667,
+          "warm_p95_ms": 2.627
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.03142,
+          "events_per_second": 63649.9,
+          "cold_ms": 45.042,
+          "warm_median_ms": 1.713,
+          "warm_p95_ms": 2.644
+        }
+      ],
+      "medians": {
+        "incidents": 140,
+        "high": 126,
+        "accounts": 61,
+        "batch_seconds": 0.03142,
+        "events_per_second": 63649.9,
+        "cold_ms": 45.042,
+        "warm_median_ms": 1.713,
+        "warm_p95_ms": 2.644
+      }
+    },
+    "pathway": {
+      "trials": [
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 1.87613,
+          "events_per_second": 1066.0,
+          "cold_ms": 76.682,
+          "warm_median_ms": 1.88,
+          "warm_p95_ms": 2.729
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 1.8756,
+          "events_per_second": 1066.3,
+          "cold_ms": 89.879,
+          "warm_median_ms": 1.841,
+          "warm_p95_ms": 2.835
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 1.9261,
+          "events_per_second": 1038.4,
+          "cold_ms": 77.38,
+          "warm_median_ms": 1.661,
+          "warm_p95_ms": 2.041
+        }
+      ],
+      "medians": {
+        "incidents": 140,
+        "high": 126,
+        "accounts": 61,
+        "batch_seconds": 1.87613,
+        "events_per_second": 1066.0,
+        "cold_ms": 77.38,
+        "warm_median_ms": 1.841,
+        "warm_p95_ms": 2.729
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from api import app, read_csv_safe
+from api import read_csv_safe
 from detections import RULE_OUTPUTS
 from log_generator import events, generate, FIELDS
 from replay import HEADERS, detect, replay

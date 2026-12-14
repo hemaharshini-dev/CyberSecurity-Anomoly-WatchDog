@@ -19,11 +19,13 @@ def distance(first: str, second: str) -> float:
 
 def pairs(left, right, low, high, lateness):
     # Preserve the whole matching horizon plus the configured late-arrival margin.
-    behavior = None if lateness is None else pw.temporal.common_behavior(
-        cutoff=high + lateness + 1, keep_results=True)
+    options = {}
+    if lateness is not None:
+        options["behavior"] = pw.temporal.common_behavior(
+            cutoff=high + lateness + 1, keep_results=True)
     return left.interval_join(
         right, left.sec, right.sec, pw.temporal.interval(low, high),
-        left.user_id == right.user_id, behavior=behavior,
+        left.user_id == right.user_id, **options,
     )
 
 
@@ -45,7 +47,7 @@ def build_graph(source, lateness=None):
     outside = success.filter((day < 9 * 3600) | (day >= 18 * 3600)).select(
         pw.this.user_id, pw.this.location, pw.this.timestamp)
 
-    # Anchor each inclusive five-minute window on an actual failure, as in rule5.py.
+    # Anchor each inclusive five-minute window on an actual failure.
     anchors = failed.with_columns(anchor=failed.id)
     windows = pairs(anchors, failed.copy(), 0, 300, lateness).select(
         pw.left.user_id, pw.left.location, pw.left.timestamp, pw.left.login_success,

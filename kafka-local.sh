@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Invoked by ubuntu.sh. Keep the broker and its storage on this machine.
+# Invoked by sentinel.sh. Keep the broker and its storage on this machine.
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -49,7 +49,7 @@ EOF
         fi
         ;;
     start)
-        [[ -f "$root/data/meta.properties" ]] || { echo "Run bash ubuntu.sh kafka-setup first"; exit 1; }
+        [[ -f "$root/data/meta.properties" ]] || { echo "Run bash sentinel.sh kafka-setup first"; exit 1; }
         exec "$bin/kafka-server-start.sh" "$config"
         ;;
     *) exit 2 ;;

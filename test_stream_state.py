@@ -13,7 +13,6 @@ import api
 import custom_engine
 import stream_state as state
 from auth_testing import signed_client
-from detections import RULE_OUTPUTS
 from log_generator import events, FIELDS, generate
 from replay import detect, HEADERS
 

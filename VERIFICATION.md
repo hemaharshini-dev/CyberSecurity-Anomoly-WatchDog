@@ -1,10 +1,47 @@
 # SentinelOps verification record
 
-## Measured locally on 14 December 2026
+## Windows with WSL 2 · 14 December 2026
+
+The full verification command passed on Ubuntu 22.04 in Windows WSL 2 with
+Python 3.10.12, Node 22, PostgreSQL 14, Kafka 4.4.0 and Pathway 0.34.0.
+The run used two logical CPUs. The WSL results folder is
+`verification/run-7wwzbRAt` in the managed Linux shell.
+
+| Check | Result |
+| --- | --- |
+| Backend | All 43 passed, zero skipped, including Kafka replay, live restart and PostgreSQL |
+| Frontend | All 16 passed in 10 suites, production build compiled |
+| Separate live smoke test | Temporary admin signed in, all seven outputs available, Kafka rows advanced from 13 to 18 |
+| Windows localhost | React returned HTTP 200 and anonymous API session lookup returned HTTP 401 |
+
+The [WSL benchmark](benchmark-wsl.json) compares three 2,000-event runs per
+engine. Both returned 140 incidents, 126 high priority and 61 flagged accounts
+in every trial. Pathway median static batch throughput was 1,066 events/s
+including process startup. The median of warm Flask overview p95 values was
+2.729 ms. This measures in-process requests, excluding network and rendering.
+
+Groq responses were simulated. External mail and a visual browser walkthrough
+were outside the run.
+
+## Frontend dependency verification · 14 December 2026
+
+The original lockfile produced 99 npm audit findings, including four critical.
+The non-forced repair left 68 findings. The replacement uses Rsbuild,
+React Router DOM 7.18.7 and Jest 30 with SWC. The Jest tree uses explicit
+glob and minimatch overrides. See [frontend maintenance](frontend/README.md).
+
+Both the clean WSL install and the main WSL install returned zero findings
+for the full and production-only audits. The staged full suite passed all
+43 backend and 16 frontend tests, the optimized build, benchmarks and a
+live Kafka login and ingestion check. The Windows frontend audit also
+returned zero findings and the production build succeeded. Audit results
+reflect the npm advisory data available at the time of testing.
+
+## Earlier Windows-only baseline
 
 Windows 11, Python 3.13.3, 16 logical CPUs. See the
 [raw benchmark trials](benchmark-windows.json). These results cover the
-portable Python replay and Flask test client. Ubuntu measurements are pending.
+portable Python replay and Flask test client.
 
 | Check | Result |
 | --- | --- |
@@ -12,31 +49,23 @@ portable Python replay and Flask test client. Ubuntu measurements are pending.
 | Temporary PostgreSQL cluster | 8 passed, including the generated run through analyst review |
 | React component and interaction tests | 16 passed in 10 suites |
 | Frontend production build | Passed with browser compatibility data age warnings |
-| Ubuntu launcher | Bash syntax checked |
-| Linux static Pathway comparison, live restart and Kafka broker replay | Pending Ubuntu execution |
 | Live Groq, SMTP and browser walkthrough | Outside the automated run |
 
 The 56 passing tests include simulated Groq responses and a Kafka mock.
 The PostgreSQL tests used an actual local server and isolated schemas.
 No third-party credentials are required for automated verification.
 
-## Ubuntu 22.04 acceptance run
+## WSL 2 acceptance run
 
-Use a local Linux checkout with Python 3.10, Node.js 22 and npm. Stop live
-launchers first. Reserve loopback ports 9092 and 9093 for the test broker.
-Run the commands below from the repository root. Only the package installation
-uses sudo. Setup requires network access for free dependencies.
+Complete the [WSL setup](WSL_GUIDE.md), then stop the application. In Windows
+PowerShell from the project root run
 
-```bash
-sudo apt update
-sudo apt install python3-venv postgresql openjdk-17-jre-headless curl ca-certificates
-node --version
-bash ubuntu.sh setup
-bash ubuntu.sh kafka-setup
-bash ubuntu.sh verify
+```powershell
+.\sentinel.ps1 verify
 ```
 
-The last command writes a new private directory under `verification/run-*`.
+Verification writes a new private directory under `verification/run-*`.
+Use `.\sentinel.ps1 shell` to inspect results and run the Bash examples below.
 Keep the whole directory locally. It contains the combined log, Python package
 versions and, on successful completion, benchmark JSON. Review logs before
 sharing them. The verification run uses a temporary PostgreSQL cluster
@@ -54,9 +83,37 @@ default rules and no personal configuration for a reproducible run.
 | Benchmark | Both engines produce all seven outputs and agree on incident, high-priority and account totals across trials. |
 | Completion | The launcher exits with status zero and prints `Automated verification passed.` |
 
-The shorter `bash ubuntu.sh check` permits skips when integration services
+The shorter `bash sentinel.sh check` permits skips when integration services
 are absent. `verify` is the full local acceptance command. A partial log
 without the completion line is insufficient evidence of a successful run.
+
+## Live throughput method
+
+Stop the app and run `.\sentinel.ps1 live-benchmark` from the Windows
+checkout. The runner creates a disposable loopback Kafka broker, PostgreSQL
+cluster and local analyst login. It uses the installed WSL binaries and a
+fresh copy of the Python source without the checkout's credentials. It
+keeps aggregate results in `verification/live-*/results.json` inside WSL.
+
+Each rate uses a new topic, Pathway process, SQLite state and Flask process.
+The producer paces mixed seed-42 events over 60 seconds. The simulator's
+event clock advances faster than the wall clock. The runner polls the
+authenticated overview five times per stage at ten-second intervals and
+samples committed raw event counts through the end of the minute.
+
+After sending, the runner compares event IDs and all seven detection counts
+with the seeded input and Python replay. It waits for the archive worker to
+report a sync and checks the active incident total in PostgreSQL against
+the overview. The recorded times include polling and verification overhead.
+They are measured from the start of publishing. Optional raw PostgreSQL
+archiving, external AI, mail, browser rendering and concurrent analysts are
+outside this workload. Each trial starts fresh, so extended operation with
+growing state requires a separate endurance test.
+
+The runner checks available memory and disk space, reserves 550 MiB of RAM
+and 4 GiB of disk, and stops escalation if detection verification takes over
+70 seconds or archive confirmation takes over 90 seconds. These are sampled
+stop conditions, not hard resource limits.
 
 ## Benchmark method
 
@@ -98,7 +155,7 @@ different times. Do not add them to estimate a simultaneous memory peak.
 Run an independent comparison after setup with a new output filename.
 
 ```bash
-bash ubuntu.sh benchmark --events 2000 --trials 3 --requests 50 --output comparison.json
+bash sentinel.sh benchmark --events 2000 --trials 3 --requests 50 --output comparison.json
 ```
 
 For a portable baseline run `python benchmark.py` in the project environment.
@@ -109,7 +166,7 @@ The output option refuses to overwrite existing records.
 - Follow the [demonstration guide](PROJECT_EXPLANATION.md). Confirm the
   desktop and narrow-screen layouts, role restrictions, theme switch,
   report download, inbox and human approval history.
-- To check live Kafka on Ubuntu, run `bash ubuntu.sh kafka` after verification.
+- To check live Kafka on WSL, run `bash sentinel.sh kafka` after verification.
   Confirm the source badge says Kafka, log records arrive, and the dashboard
   updates. Stop with Ctrl+C. Preserve the printed run path for a resume test.
 - A live AI check is optional. Only use synthetic data and a confirmed free

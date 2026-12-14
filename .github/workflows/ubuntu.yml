@@ -1,4 +1,4 @@
-name: Ubuntu application check
+name: Linux runtime check
 on: workflow_dispatch
 permissions:
   contents: read
@@ -25,8 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: bash ubuntu.sh setup
-      - run: bash ubuntu.sh check
+      - run: bash sentinel.sh setup
+      - run: bash sentinel.sh check
         env:
           CI: "false"
           SENTINELOPS_TEST_DATABASE_URL: postgresql://postgres:ephemeral_test@localhost:5432/sentinel_test

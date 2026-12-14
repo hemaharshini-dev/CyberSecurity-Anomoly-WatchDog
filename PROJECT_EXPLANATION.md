@@ -32,9 +32,9 @@ flowchart LR
 
 The Linux launcher starts a simulator, one Pathway graph, Flask and React.
 Kafka mode adds a local broker. The same seven built-in outputs support
-live monitoring and static tests. The original standalone rule scripts
-remain available for comparison. Start the unified graph through
-`ubuntu.sh` for the demonstration.
+live monitoring and static tests. The Python reference replay provides
+an independent comparison. Start the unified graph through
+`sentinel.sh` for the demonstration.
 
 | Stage | Implementation | What to verify |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ describe the same sign-in. Check original events before resolving a case.
 An approved remediation records a human decision. SentinelOps performs
 no external enforcement.
 
-## Demonstration on Ubuntu 22.04
+## Demonstration on WSL 2
 
 Complete the [setup and PostgreSQL configuration](README.md) first.
 Use synthetic data and a dedicated local demonstration database. Leave
@@ -91,10 +91,10 @@ For the optional log archive, set `SENTINELOPS_ARCHIVE_LOGS=1` before launch.
    accounts because `set` also updates existing users.
 
    ```bash
-   .venv-ubuntu/bin/python auth.py bootstrap
-   .venv-ubuntu/bin/python auth.py set demoanalyst analyst
-   .venv-ubuntu/bin/python auth.py set demoviewer viewer
-   bash ubuntu.sh start
+   .venv-linux/bin/python auth.py bootstrap
+   .venv-linux/bin/python auth.py set demoanalyst analyst
+   .venv-linux/bin/python auth.py set demoviewer viewer
+   bash sentinel.sh start
    ```
 
 2. **Show the overview.** Sign in as the analyst at
@@ -115,7 +115,7 @@ For the optional log archive, set `SENTINELOPS_ARCHIVE_LOGS=1` before launch.
 6. **Check permissions.** Sign in as the viewer. Verify that raw logs,
    rule administration and AI requests are unavailable. Check the inbox.
 7. **Finish.** Stop the launcher with Ctrl+C. For a restart demonstration,
-   follow the [resume instructions](README.md#live-state-and-restart-on-ubuntu)
+   follow the [resume instructions](OPERATIONS.md#live-state-and-restart-on-wsl)
    with the exact live directory printed by the launcher.
 
 ## Reproducible presentation dataset
@@ -127,7 +127,7 @@ terminal open.
 ```bash
 mkdir -p simulation
 demo=$(mktemp -d "$PWD/simulation/demo-XXXXXXXX")
-py=.venv-ubuntu/bin/python
+py=.venv-linux/bin/python
 "$py" log_generator.py --output "$demo/logs.csv" --seed 42 --start 2026-12-01T09:00 --count 500 --interval 0
 "$py" pipeline.py --folder "$demo" --mode static
 SENTINELOPS_DATA_DIR="$demo" SENTINELOPS_SOURCE="$(basename "$demo")" GROQ_API_KEY='' SENTINELOPS_AUTO_REPORT_LIMIT=0 "$py" api.py
@@ -137,5 +137,5 @@ In a second terminal run `npm --prefix frontend start`. This finite example
 keeps evidence stable while demonstrating approvals. Existing custom
 rules may affect totals. Stop both terminals with Ctrl+C.
 
-For measured results, test boundaries and the Ubuntu acceptance checklist,
+For measured results, test boundaries and the WSL acceptance checklist,
 see [Verification](VERIFICATION.md).

@@ -4,7 +4,7 @@ import unittest
 import pandas as pd
 from unittest.mock import patch
 
-from api import app, explain_count
+from api import explain_count
 
 
 @patch.dict(os.environ, GROQ_API_KEY="test-key")

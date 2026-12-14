@@ -40,7 +40,17 @@ Thumbs.db
 .env.local
 
 /simulation/
+# Generated inputs and detection outputs. Keep sample-data/logs.csv tracked.
+/logs.csv
+failed_logins.csv
+failed_rule2.csv
+failed_rule3.csv
+failed_rule5.csv
+failed_rule6.csv
+rule4_outside_hours.csv
+rule5_failed_then_success.csv
 /.venv-ubuntu/
+/.venv-linux/
 /instance/
 /.kafka/
 /verification/

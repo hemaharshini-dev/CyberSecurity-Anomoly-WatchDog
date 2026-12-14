@@ -1,0 +1,308 @@
+[
+  {
+    "target_per_min": 1000,
+    "kafka_ack_seconds": 59.945,
+    "elapsed_and_visible": [
+      [
+        10.012,
+        153
+      ],
+      [
+        20.012,
+        328
+      ],
+      [
+        30.012,
+        478
+      ],
+      [
+        40.012,
+        653
+      ],
+      [
+        50.012,
+        828
+      ],
+      [
+        60.008,
+        978
+      ]
+    ],
+    "unique_events": 1000,
+    "rule_counts": {
+      "rule1": 330,
+      "rule2": 21,
+      "rule3": 322,
+      "rule4": 615,
+      "rule5": 155,
+      "fail_success": 172,
+      "rule6": 51
+    },
+    "counts_verified_seconds": 60.535,
+    "incidents": 75,
+    "archive_confirmed_seconds": 65.834,
+    "overview_ms": [
+      54.3,
+      49.9,
+      24.4,
+      57.3,
+      65.0
+    ],
+    "min_available_mib": 2852
+  },
+  {
+    "target_per_min": 5000,
+    "kafka_ack_seconds": 59.958,
+    "elapsed_and_visible": [
+      [
+        10.013,
+        764
+      ],
+      [
+        20.006,
+        1640
+      ],
+      [
+        30.009,
+        2388
+      ],
+      [
+        40.012,
+        3264
+      ],
+      [
+        50.009,
+        4140
+      ],
+      [
+        60.013,
+        4888
+      ]
+    ],
+    "unique_events": 5000,
+    "rule_counts": {
+      "rule1": 1603,
+      "rule2": 119,
+      "rule3": 1603,
+      "rule4": 3181,
+      "rule5": 742,
+      "fail_success": 755,
+      "rule6": 293
+    },
+    "counts_verified_seconds": 60.566,
+    "incidents": 384,
+    "archive_confirmed_seconds": 61.811,
+    "overview_ms": [
+      32.4,
+      79.4,
+      55.0,
+      29.1,
+      187.5
+    ],
+    "min_available_mib": 2824
+  },
+  {
+    "target_per_min": 10000,
+    "kafka_ack_seconds": 59.956,
+    "elapsed_and_visible": [
+      [
+        10.01,
+        1528
+      ],
+      [
+        20.01,
+        3280
+      ],
+      [
+        30.01,
+        4776
+      ],
+      [
+        40.011,
+        6528
+      ],
+      [
+        50.012,
+        8280
+      ],
+      [
+        60.013,
+        9776
+      ]
+    ],
+    "unique_events": 10000,
+    "rule_counts": {
+      "rule1": 3172,
+      "rule2": 233,
+      "rule3": 3172,
+      "rule4": 6334,
+      "rule5": 1468,
+      "fail_success": 1540,
+      "rule6": 603
+    },
+    "counts_verified_seconds": 60.6,
+    "incidents": 761,
+    "archive_confirmed_seconds": 63.473,
+    "overview_ms": [
+      26.3,
+      120.7,
+      27.3,
+      430.4,
+      290.0
+    ],
+    "min_available_mib": 2787
+  },
+  {
+    "target_per_min": 25000,
+    "kafka_ack_seconds": 59.962,
+    "elapsed_and_visible": [
+      [
+        10.007,
+        3760
+      ],
+      [
+        20.007,
+        8140
+      ],
+      [
+        30.011,
+        11900
+      ],
+      [
+        40.01,
+        16260
+      ],
+      [
+        50.01,
+        20640
+      ],
+      [
+        60.01,
+        24400
+      ]
+    ],
+    "unique_events": 25000,
+    "rule_counts": {
+      "rule1": 7773,
+      "rule2": 557,
+      "rule3": 7773,
+      "rule4": 16101,
+      "rule5": 3575,
+      "fail_success": 3928,
+      "rule6": 1394
+    },
+    "counts_verified_seconds": 60.699,
+    "incidents": 1870,
+    "archive_confirmed_seconds": 66.328,
+    "overview_ms": [
+      25.4,
+      270.8,
+      410.1,
+      1086.1,
+      477.0
+    ],
+    "min_available_mib": 2673
+  },
+  {
+    "target_per_min": 50000,
+    "kafka_ack_seconds": 59.981,
+    "elapsed_and_visible": [
+      [
+        10.009,
+        7462
+      ],
+      [
+        20.011,
+        16236
+      ],
+      [
+        30.01,
+        23739
+      ],
+      [
+        40.013,
+        32472
+      ],
+      [
+        50.018,
+        41205
+      ],
+      [
+        60.017,
+        48708
+      ]
+    ],
+    "unique_events": 50000,
+    "rule_counts": {
+      "rule1": 15537,
+      "rule2": 1088,
+      "rule3": 15537,
+      "rule4": 32200,
+      "rule5": 7157,
+      "fail_success": 7703,
+      "rule6": 2657
+    },
+    "counts_verified_seconds": 62.02,
+    "incidents": 3640,
+    "archive_confirmed_seconds": 68.798,
+    "overview_ms": [
+      32.3,
+      442.9,
+      1666.7,
+      1324.6,
+      1844.4
+    ],
+    "min_available_mib": 2545
+  },
+  {
+    "target_per_min": 100000,
+    "kafka_ack_seconds": 59.965,
+    "elapsed_and_visible": [
+      [
+        10.012,
+        15106
+      ],
+      [
+        20.01,
+        32619
+      ],
+      [
+        30.015,
+        47559
+      ],
+      [
+        40.014,
+        65072
+      ],
+      [
+        50.016,
+        82585
+      ],
+      [
+        60.009,
+        97608
+      ]
+    ],
+    "unique_events": 100000,
+    "rule_counts": {
+      "rule1": 31047,
+      "rule2": 2240,
+      "rule3": 31047,
+      "rule4": 63532,
+      "rule5": 14318,
+      "fail_success": 15415,
+      "rule6": 5598
+    },
+    "counts_verified_seconds": 61.424,
+    "incidents": 7314,
+    "archive_confirmed_seconds": 75.677,
+    "overview_ms": [
+      966.1,
+      935.3,
+      2691.4,
+      4623.0,
+      7078.7
+    ],
+    "min_available_mib": 2252
+  }
+]

@@ -5,7 +5,6 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from api import app
 from correlation import correlate_alerts
 
 

@@ -1,4 +1,4 @@
-"""Local account administration and revocable sessions for the Ubuntu launcher."""
+"""Local account administration and revocable sessions for the WSL launcher."""
 import argparse
 from contextlib import contextmanager
 from getpass import getpass
