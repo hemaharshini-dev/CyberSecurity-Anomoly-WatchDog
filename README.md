@@ -8,6 +8,11 @@ CyberSecurity-Anomaly-WatchDog is a comprehensive real-time anomaly detection sy
 
 ## Ubuntu 22.04 local setup
 
+See the [architecture and demonstration guide](PROJECT_EXPLANATION.md)
+and [verification and benchmark guide](VERIFICATION.md). For the full
+local suite with Kafka and isolated PostgreSQL, use `bash ubuntu.sh verify`
+after completing the verification prerequisites.
+
 Use a Linux checkout with Python 3.10, python3-venv, Node.js 22 and npm.
 Keep it separate from the Windows checkout because npm installs platform-specific
 dependencies. From the repository root run
@@ -491,7 +496,7 @@ key to stay within free quotas. The app cannot verify the account's billing
 plan. Leave the key blank to keep analysis entirely local.
 
 Run `python api.py` from the repository root and `npm start` from `frontend`.
-On the dashboard at `http://localhost:3000`, choose **Explain with Groq** on
+On the dashboard at `http://localhost:3000`, open **Rule details** and choose **Explain with Groq** on
 a populated card. The Flask route `POST /api/<rule>/explain` sends the rule
 description and matching row count with a fixed prompt. Counts can include
 multiple rows for one incident. Review suggestions against the original logs.
@@ -549,14 +554,14 @@ The system operates on a modular architecture designed for scalability and real-
 ## 🛠️ Installation & Setup
 
 ### Prerequisites
-*   Python 3.8+
-*   Node.js & npm
+*   Ubuntu 22.04 with Python 3.10 and python3-venv for the complete system
+*   Node.js 22 and npm
 
-### 1. Clone the Repository
-```bash
-git clone https://github.com/your-username/CyberSecurity-Anomaly-WatchDog.git
-cd CyberSecurity-Anomaly-WatchDog
-```
+### 1. Open the repository root
+
+Use the folder containing `api.py` and `ubuntu.sh`. For the Ubuntu launcher,
+follow the setup at the top of this page. The remaining manual steps support
+the standalone demo.
 
 ### 2. Backend Setup
 Create a virtual environment and install dependencies:
@@ -574,7 +579,7 @@ pip install -r requirements.txt
 Install Node.js dependencies:
 ```bash
 cd frontend
-npm install
+npm ci
 cd ..
 ```
 
@@ -654,7 +659,11 @@ The dashboard will launch automatically at [http://localhost:3000](http://localh
 CyberSecurity-Anomaly-WatchDog/
 ├── api.py                  # Flask REST API
 ├── log_generator.py        # Log simulation script
-├── rule*.py                # Pathway anomaly detection rules
+├── pipeline.py             # Unified Pathway graph
+├── stream_state.py         # Live materialization and restart checks
+├── incident_store.py       # PostgreSQL incidents and analyst workflow
+├── reports.py              # Versioned evidence and optional AI findings
+├── benchmark.py            # Synthetic benchmark runner
 ├── requirements.txt        # Backend dependencies
 ├── frontend/               # React Application
 │   ├── src/

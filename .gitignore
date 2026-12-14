@@ -43,6 +43,7 @@ Thumbs.db
 /.venv-ubuntu/
 /instance/
 /.kafka/
+/verification/
 stream.sqlite3*
 checkpoints/
 .pipeline.lock

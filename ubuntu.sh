@@ -9,7 +9,7 @@ py=.venv-ubuntu/bin/python
 pids=()
 cleanup() {
     for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
-    wait || true
+    for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
 }
 start_broker() {
     "$py" - <<'PY'
@@ -51,6 +51,35 @@ case ${1:-start} in
     kafka-check)
         start_broker
         SENTINELOPS_KAFKA_TEST=1 "$py" -m unittest -v test_kafka
+        ;;
+    benchmark)
+        shift
+        "$py" benchmark.py --pathway "$@"
+        ;;
+    verify)
+        umask 077
+        mkdir -p verification
+        results=$(mktemp -d "$PWD/verification/run-XXXXXXXX")
+        echo "Verification records: $results"
+        exec > >(tee "$results/checks.log") 2>&1
+        if [[ $EUID == 0 ]]; then echo "Run verification as a normal user."; exit 1; fi
+        for bin in /usr/lib/postgresql/*/bin; do
+            if [[ -x "$bin/initdb" ]]; then export PATH="$bin:$PATH"; break; fi
+        done
+        command -v initdb pg_ctl
+        "$py" --version
+        node --version
+        initdb --version
+        "$py" -m pip list --format=freeze > "$results/packages.txt"
+        start_broker
+        "$py" check_postgres.py --full
+        kill "$broker_pid"
+        wait "$broker_pid" || true
+        pids=()
+        CI=true npm --prefix frontend test -- --watchAll=false --runInBand
+        CI=true npm --prefix frontend run build
+        "$py" benchmark.py --pathway --output "$results/benchmark.json"
+        echo "Automated verification passed."
         ;;
     start|kafka|resume)
         "$py" auth.py bootstrap
@@ -110,5 +139,5 @@ case ${1:-start} in
         echo "A service stopped unexpectedly." >&2
         exit 1
         ;;
-    *) echo "Usage: bash ubuntu.sh [setup|check|start|kafka-setup|kafka-check|kafka|resume RUN_DIR]" >&2; exit 2 ;;
+    *) echo "Usage: bash ubuntu.sh [setup|check|verify|benchmark|start|kafka-setup|kafka-check|kafka|resume RUN_DIR]" >&2; exit 2 ;;
 esac

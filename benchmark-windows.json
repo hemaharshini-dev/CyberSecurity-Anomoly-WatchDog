@@ -1,0 +1,59 @@
+{
+  "utc": "2026-12-14T11:14:21.024611+00:00",
+  "os": "Windows",
+  "release": "11",
+  "python": "3.13.3",
+  "logical_cpus": 16,
+  "seed": 42,
+  "events": 2000,
+  "warm_requests_per_trial": 50,
+  "resources": {
+    "parent_cpu_seconds": 6.859
+  },
+  "results": {
+    "replay": {
+      "trials": [
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.30193,
+          "events_per_second": 6624.1,
+          "cold_ms": 230.839,
+          "warm_median_ms": 10.71,
+          "warm_p95_ms": 13.146
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.13878,
+          "events_per_second": 14411.4,
+          "cold_ms": 195.566,
+          "warm_median_ms": 15.341,
+          "warm_p95_ms": 19.428
+        },
+        {
+          "incidents": 140,
+          "high": 126,
+          "accounts": 61,
+          "batch_seconds": 0.16855,
+          "events_per_second": 11865.9,
+          "cold_ms": 166.758,
+          "warm_median_ms": 3.084,
+          "warm_p95_ms": 8.401
+        }
+      ],
+      "medians": {
+        "incidents": 140,
+        "high": 126,
+        "accounts": 61,
+        "batch_seconds": 0.16855,
+        "events_per_second": 11865.9,
+        "cold_ms": 195.566,
+        "warm_median_ms": 10.71,
+        "warm_p95_ms": 13.146
+      }
+    }
+  }
+}

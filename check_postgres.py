@@ -6,6 +6,14 @@ import socket
 import subprocess
 import sys
 import tempfile
+import unittest
+
+
+def run_suite():
+    suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    if not result.testsRun or result.skipped or not result.wasSuccessful():
+        raise SystemExit("Full verification requires all backend tests to run and pass.")
 
 
 def main():
@@ -25,11 +33,19 @@ def main():
                               f"-h 127.0.0.1 -p {port}", "-w", "start"], check=True)
         try:
             url = f"postgresql://tester:{password}@127.0.0.1:{port}/postgres"
-            subprocess.run([sys.executable, "-m", "unittest", "-v", "test_postgres"],
-                           env=dict(os.environ, SENTINELOPS_TEST_DATABASE_URL=url), check=True)
+            full = "--full" in sys.argv
+            args = [__file__, "--suite"] if full else ["-m", "unittest", "-v", "test_postgres"]
+            env = dict(os.environ, SENTINELOPS_TEST_DATABASE_URL=url,
+                       SENTINELOPS_AUTH_DIR=str(Path(tmp) / "auth"), SENTINELOPS_DATABASE_URL="",
+                       GROQ_API_KEY="", SENTINELOPS_AUTO_REPORT_LIMIT="0",
+                       SENTINELOPS_KAFKA_TEST="1" if full else "0")
+            subprocess.run([sys.executable, *args], env=env, check=True)
         finally:
             subprocess.run(ctl + ["-m", "fast", "-w", "stop"], check=True)
 
 
 if __name__ == "__main__":
-    main()
+    if "--suite" in sys.argv:
+        run_suite()
+    else:
+        main()

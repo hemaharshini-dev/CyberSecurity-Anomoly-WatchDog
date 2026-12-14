@@ -103,6 +103,46 @@ class StoreTests(unittest.TestCase):
             self.assertTrue(high["items"])
             self.assertTrue(all(i["priority"] == "high" for i in high["items"]))
 
+    @patch.dict(os.environ, SENTINELOPS_ARCHIVE_LOGS="1", GROQ_API_KEY="")
+    def test_run_to_review(self):
+        import subprocess
+        import sys
+        import event_archive
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, SENTINELOPS_DATA_DIR=tmp), \
+                patch("api.RULES_FILE", str(Path(tmp) / "rules.json")):
+            folder = Path(tmp)
+            (folder / "rules.json").write_text("[]")
+            generate(folder / "logs.csv", events(datetime(2026, 12, 1, 9), 42), 500, 0)
+            if sys.platform == "linux":
+                subprocess.run([sys.executable, "pipeline.py", "--mode", "static", "--folder", tmp],
+                               timeout=180, check=True)
+            else:
+                replay(folder)
+            self.assertTrue(persist_current(folder))
+            self.assertEqual(event_archive.sync(folder, "one")[1], 500)
+            client = signed_client(self, "analyst")
+            overview = client.get("/api/incidents?view=overview&hours=168").json
+            self.assertGreater(overview["total"], 0)
+            self.assertEqual(overview["total"], client.get("/api/incidents?view=history").json["total"])
+            self.assertEqual(sum(b["high"] + b["medium"] for b in overview["buckets"]), overview["total"])
+            item = overview["recent"][0]
+            self.assertEqual(item["source"], "one")
+            raw = client.get("/api/logs/history", query_string=dict(source="one", account=item["user_id"]))
+            self.assertTrue(raw.json["events"])
+            root = "/api/incidents/" + item["id"]
+            report = root + "/report?source=one&version=" + item["version"]
+            saved = client.get(report).json
+            self.assertEqual(saved["current"], item["version"])
+            self.assertEqual(saved["facts"]["priority"], item["priority"])
+            self.assertEqual(client.post(report).status_code, 503)
+            self.assertEqual(client.get(report).json, saved)
+            case = root + "/case?source=one"
+            edit = dict(revision=0, status="Investigating", assignee="Asha")
+            self.assertEqual(client.post(case, json=edit).status_code, 200)
+            persist_current(folder)
+            self.assertEqual(client.get(case).json["assignee"], "Asha")
+            self.assertEqual(client.post(case, json=edit).status_code, 409)
+
     def test_withdrawal_and_reactivation(self):
         item = dict(id="a", priority="high", latest="2026-12-01 09:01:00", evidence=[{"count": 1}])
         def current():
