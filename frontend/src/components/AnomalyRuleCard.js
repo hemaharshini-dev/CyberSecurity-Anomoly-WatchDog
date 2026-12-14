@@ -1,11 +1,13 @@
+import { apiFetch, base, useAccount } from '../session';
 
 import React, { useState, useEffect } from 'react';
 import { Alert, Button, Card, CardContent, Typography } from '@mui/material';
 import AnomalyTable from './AnomalyTable';
 
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = base;
 
 const AnomalyRuleCard = ({ title, endpoint }) => {
+    const { role } = useAccount();
     const [anomalies, setAnomalies] = useState([]);
     const [error, setError] = useState(null);
     const [summary, setSummary] = useState(null);
@@ -14,7 +16,7 @@ const AnomalyRuleCard = ({ title, endpoint }) => {
     const explain = async () => {
         setBusy(true);
         try {
-            const response = await fetch(API_BASE_URL + endpoint + '/explain', { method: 'POST' });
+            const response = await apiFetch(API_BASE_URL + endpoint + '/explain', { method: 'POST' });
             if (!response.ok) throw new Error();
             setSummary(await response.json());
         } catch {
@@ -27,7 +29,7 @@ const AnomalyRuleCard = ({ title, endpoint }) => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await fetch(`${API_BASE_URL}${endpoint}`);
+                const response = await apiFetch(`${API_BASE_URL}${endpoint}`);
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
@@ -52,6 +54,7 @@ const AnomalyRuleCard = ({ title, endpoint }) => {
                     {title}
                 </Typography>
                 {error && <Typography color="error">Error fetching data: {error}</Typography>}
+                {role !== 'viewer' && endpoint !== '/api/custom-alerts' && <>
                 <Button variant="outlined" disabled={busy || !!error || !anomalies.length}
                     onClick={explain} sx={{ mb: 1 }}>
                     {busy ? 'Summarizing…' : 'Explain with Groq'}
@@ -59,6 +62,7 @@ const AnomalyRuleCard = ({ title, endpoint }) => {
                 <Typography variant="caption" display="block" sx={{ mb: 2 }}>
                     Shares only the rule description and matching row count.
                 </Typography>
+                </>}
                 {summary && (summary.count === undefined || summary.count === anomalies.length) &&
                     <Alert severity={summary.source === 'Groq' ? 'info' : 'warning'}
                         onClose={() => setSummary(null)} sx={{ mb: 2 }}>

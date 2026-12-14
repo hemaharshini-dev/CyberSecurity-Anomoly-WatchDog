@@ -1,4 +1,4 @@
-"""Generate synthetic login events. No network requests or real credentials."""
+"""Generate synthetic login events for a CSV file or a local Kafka topic."""
 import argparse
 import csv
 from datetime import datetime, timedelta
@@ -66,7 +66,9 @@ def generate(path, rows, count, interval):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("logs.csv"))
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--output", type=Path, default=Path("logs.csv"))
+    destination.add_argument("--kafka-topic")
     parser.add_argument("--scenario", choices=SCENARIOS, default="mixed")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--start", type=datetime.fromisoformat)
@@ -77,7 +79,11 @@ if __name__ == "__main__":
         parser.error("Use nonnegative values and a finite count for zero delay")
     if args.start and args.start.tzinfo:
         parser.error("Use local timestamps without timezone offsets")
-    if args.seed is not None and args.output.exists() and args.output.stat().st_size:
+    if not args.kafka_topic and args.seed is not None and args.output.exists() and args.output.stat().st_size:
         parser.error("Seeded runs need a fresh output to avoid duplicate event IDs")
-    generate(args.output, events(args.start or datetime.now(), args.seed, args.scenario),
-             args.count, args.interval)
+    rows = events(args.start or datetime.now(), args.seed, args.scenario)
+    if args.kafka_topic:
+        from kafka_feed import publish
+        publish(args.kafka_topic, rows, args.count, args.interval)
+    else:
+        generate(args.output, rows, args.count, args.interval)

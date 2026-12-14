@@ -1,15 +1,19 @@
+import { useAccount } from '../session';
+import { Alert, Button } from '@mui/material';
 
 import React, { useState, useMemo } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import { CssBaseline, Box, Drawer, AppBar, Toolbar, Typography, IconButton } from '@mui/material';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import Inbox from './Inbox';
 import Sidebar from './Sidebar';
 import getTheme from '../theme/theme';
 
 const drawerWidth = 240;
 
 const Layout = ({ children }) => {
+  const { username, role, logout, error } = useAccount();
   const [darkMode, setDarkMode] = useState(false);
 
   const handleThemeChange = () => {
@@ -27,6 +31,9 @@ const Layout = ({ children }) => {
             <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
               Cybersecurity Anomaly Watchdog
             </Typography>
+            <Inbox />
+            <Typography>{username} ({role})</Typography>
+            <Button color="inherit" onClick={logout}>Sign out</Button>
             <IconButton sx={{ ml: 1 }} onClick={handleThemeChange} color="inherit">
               {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
             </IconButton>
@@ -45,6 +52,7 @@ const Layout = ({ children }) => {
         </Drawer>
         <Box component="main" sx={{ flexGrow: 1, p: 3, overflow: 'auto' }}>
           <Toolbar />
+          {error && <Alert severity="error">{error}</Alert>}
           {children}
         </Box>
       </Box>

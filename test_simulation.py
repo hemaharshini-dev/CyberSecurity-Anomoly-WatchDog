@@ -1,3 +1,4 @@
+from auth_testing import signed_client
 from collections import Counter
 import csv
 from datetime import datetime
@@ -62,7 +63,7 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             replay(self.folder)
         with patch.dict(os.environ, SENTINELOPS_DATA_DIR=str(self.folder)):
-            client = app.test_client()
+            client = signed_client(self)
             self.assertEqual(len(client.get("/api/logs").json), 501)
             for name, rows in expected.items():
                 self.assertTrue(rows, name)

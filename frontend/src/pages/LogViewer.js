@@ -1,8 +1,9 @@
+import { apiFetch, base } from '../session';
 
 import React, { useState, useEffect } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = base;
 
 const LogViewer = () => {
   const [logs, setLogs] = useState([]);
@@ -11,7 +12,7 @@ const LogViewer = () => {
   useEffect(() => {
     const fetchLogs = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/logs`);
+        const response = await apiFetch(`${API_BASE_URL}/api/logs`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

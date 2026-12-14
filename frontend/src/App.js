@@ -1,3 +1,5 @@
+import SignIn from './SignIn';
+import { useAccount } from './session';
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
@@ -8,7 +10,8 @@ import LogViewer from './pages/LogViewer';
 import RuleManagement from './pages/RuleManagement';
 import NotificationManagement from './pages/NotificationManagement';
 
-function App() {
+function Workspace() {
+  const { role } = useAccount();
   return (
     <Router>
       <Layout>
@@ -16,13 +19,16 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/incidents" element={<Incidents />} />
           <Route path="/visualizations" element={<Visualizations />} />
-          <Route path="/logs" element={<LogViewer />} />
-          <Route path="/rules" element={<RuleManagement />} />
-          <Route path="/notifications" element={<NotificationManagement />} />
+          {role !== 'viewer' && <Route path="/logs" element={<LogViewer />} />}
+          {role === 'admin' && <Route path="/rules" element={<RuleManagement />} />}
+          {role === 'admin' && <Route path="/notifications" element={<NotificationManagement />} />}
+          <Route path="*" element={<Dashboard />} />
         </Routes>
       </Layout>
     </Router>
   );
 }
 
-export default App;
+export default function App() {
+  return <SignIn><Workspace /></SignIn>;
+}

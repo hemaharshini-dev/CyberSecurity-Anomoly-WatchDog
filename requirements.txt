@@ -5,3 +5,5 @@ geopy
 Flask
 Flask-Cors
 pandas
+psycopg[binary]>=3.2,<4
+confluent-kafka>=2.6,<3

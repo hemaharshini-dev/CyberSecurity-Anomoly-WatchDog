@@ -6,6 +6,32 @@ if [[ $(uname -s) != Linux ]]; then
     exit 1
 fi
 py=.venv-ubuntu/bin/python
+pids=()
+cleanup() {
+    for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+    wait || true
+}
+start_broker() {
+    "$py" - <<'PY'
+import socket
+for port in (9092, 9093):
+    with socket.socket() as sock:
+        if sock.connect_ex(("127.0.0.1", port)) == 0:
+            raise SystemExit(f"Port {port} is already in use. Stop the existing broker before launching.")
+PY
+    bash kafka-local.sh start &
+    broker_pid=$!
+    pids+=("$broker_pid")
+    for _ in {1..90}; do
+        kill -0 "$broker_pid" 2>/dev/null || { echo "Kafka exited during startup"; exit 1; }
+        if (echo >/dev/tcp/127.0.0.1/9092) 2>/dev/null; then return; fi
+        sleep 1
+    done
+    echo "Kafka startup timed out" >&2
+    exit 1
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 case ${1:-start} in
     setup)
         node -e 'if (Number(process.versions.node.split(".")[0]) < 20) throw Error("Use Node 22")'
@@ -15,32 +41,65 @@ case ${1:-start} in
         npm --prefix frontend ci
         ;;
     check)
-        "$py" -m unittest -v test_api test_summaries test_simulation test_incidents
+        "$py" -m unittest -v test_api test_summaries test_investigator test_simulation test_incidents test_postgres test_auth test_custom test_kafka test_notifications test_stream_state
         CI=true npm --prefix frontend test -- --watchAll=false --runInBand
         npm --prefix frontend run build
         ;;
-    start)
+    kafka-setup)
+        bash kafka-local.sh setup
+        ;;
+    kafka-check)
+        start_broker
+        SENTINELOPS_KAFKA_TEST=1 "$py" -m unittest -v test_kafka
+        ;;
+    start|kafka|resume)
+        "$py" auth.py bootstrap
         "$py" -c 'import pathway, flask, geopy, pandas'
         test -x frontend/node_modules/.bin/react-scripts || { echo "Run bash ubuntu.sh setup first"; exit 1; }
         mkdir -p simulation
-        SENTINELOPS_DATA_DIR=$(mktemp -d "$PWD/simulation/live-XXXXXXXX")
+        if [[ ${1:-start} == resume ]]; then
+            SENTINELOPS_DATA_DIR=$(realpath -e "${2:?Supply the original simulation run directory}")
+            [[ "$SENTINELOPS_DATA_DIR" == "$PWD"/simulation/live-* ]] || { echo "Expected a live simulation directory"; exit 1; }
+        else
+            SENTINELOPS_DATA_DIR=$(mktemp -d "$PWD/simulation/live-XXXXXXXX")
+        fi
+        exec 9>"$SENTINELOPS_DATA_DIR/.launcher.lock"
+        flock -n 9 || { echo "This run is already active"; exit 1; }
         export SENTINELOPS_DATA_DIR
         echo "Live data: $SENTINELOPS_DATA_DIR"
-        pids=()
-        cleanup() {
-            for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
-            wait || true
-        }
-        trap cleanup EXIT
-        trap 'exit 130' INT TERM
-        "$py" log_generator.py --output "$SENTINELOPS_DATA_DIR/logs.csv" &
+        provider=(--output "$SENTINELOPS_DATA_DIR/logs.csv")
+        input=()
+        clock=()
+        topic=csv
+        if [[ ${1:-start} == resume ]]; then
+            info=$("$py" stream_state.py "$SENTINELOPS_DATA_DIR")
+            read -r topic lateness next_time <<< "$info"
+            input=(--resume --lateness "$lateness")
+            clock=(--start "$next_time")
+        elif [[ ${1:-start} == kafka ]]; then
+            topic="sentinel-login-${SENTINELOPS_DATA_DIR##*/}"
+        fi
+        if [[ $topic != csv ]]; then
+            start_broker
+            if [[ $1 == resume ]]; then
+                "$py" kafka_feed.py "$topic" --existing
+            else
+                "$py" kafka_feed.py "$topic"
+            fi
+            echo "Kafka topic: $topic"
+            provider=(--kafka-topic "$topic")
+            input+=("${provider[@]}")
+        fi
+        "$py" log_generator.py "${provider[@]}" "${clock[@]}" &
         pids+=("$!")
-        for _ in {1..100}; do
-            [[ -s "$SENTINELOPS_DATA_DIR/logs.csv" ]] && break
-            sleep 0.1
-        done
-        test -s "$SENTINELOPS_DATA_DIR/logs.csv" || { echo "Simulator failed to start"; exit 1; }
-        "$py" pipeline.py --folder "$SENTINELOPS_DATA_DIR" --mode streaming &
+        if [[ $topic == csv ]]; then
+            for _ in {1..100}; do
+                [[ -s "$SENTINELOPS_DATA_DIR/logs.csv" ]] && break
+                sleep 0.1
+            done
+            test -s "$SENTINELOPS_DATA_DIR/logs.csv" || { echo "Simulator failed to start"; exit 1; }
+        fi
+        "$py" pipeline.py --folder "$SENTINELOPS_DATA_DIR" --mode streaming "${input[@]}" &
         pids+=("$!")
         "$py" api.py &
         pids+=("$!")
@@ -51,5 +110,5 @@ case ${1:-start} in
         echo "A service stopped unexpectedly." >&2
         exit 1
         ;;
-    *) echo "Usage: bash ubuntu.sh [setup|check|start]" >&2; exit 2 ;;
+    *) echo "Usage: bash ubuntu.sh [setup|check|start|kafka-setup|kafka-check|kafka|resume RUN_DIR]" >&2; exit 2 ;;
 esac

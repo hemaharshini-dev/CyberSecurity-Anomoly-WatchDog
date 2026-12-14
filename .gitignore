@@ -41,3 +41,9 @@ Thumbs.db
 
 /simulation/
 /.venv-ubuntu/
+/instance/
+/.kafka/
+stream.sqlite3*
+checkpoints/
+.pipeline.lock
+.launcher.lock

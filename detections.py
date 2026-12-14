@@ -25,3 +25,12 @@ def distance_km(first: str, second: str) -> float:
     if first == second or first not in COORDS or second not in COORDS:
         return 0.0
     return geodesic(COORDS[first], COORDS[second]).km
+
+
+CUSTOM_TYPES = {
+    "failures": "Repeated login failures",
+    "recovery": "Successful login after repeated failures",
+    "locations": "Distinct successful login locations",
+    "restricted": "Login from a restricted location",
+    "hours": "Successful login during restricted hours",
+}

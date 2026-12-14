@@ -2,6 +2,7 @@ import React from 'react';
 import AnomalyRuleCard from '../components/AnomalyRuleCard';
 
 const rules = [
+    { title: 'Custom alerts', endpoint: '/api/custom-alerts' },
     { title: 'Rule 1: Failed Logins', endpoint: '/api/rule1' },
     { title: 'Rule 2: Logins from Blacklisted Locations', endpoint: '/api/rule2' },
     { title: 'Rule 3: Multiple Failed Logins', endpoint: '/api/rule3' },

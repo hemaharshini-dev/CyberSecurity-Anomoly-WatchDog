@@ -1,3 +1,4 @@
+from auth_testing import signed_client
 import os
 import unittest
 import pandas as pd
@@ -12,7 +13,7 @@ class SummaryTests(unittest.TestCase):
     def setUp(self):
         explain_count.cache_clear()
         self.addCleanup(explain_count.cache_clear)
-        self.client = app.test_client()
+        self.client = signed_client(self)
 
     @patch("api.read_csv_safe", return_value=pd.DataFrame([{"user_id": "private-user", "location": "private-location"}]))
     def test_summary_only_on_click_and_cached(self, read, groq):

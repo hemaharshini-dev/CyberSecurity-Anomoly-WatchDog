@@ -1,3 +1,4 @@
+from auth_testing import signed_client
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -38,7 +39,7 @@ class IncidentTests(unittest.TestCase):
             header = "user_id,timestamp,time,diff\n"
             for name in ("failed_logins.csv", "failed_rule2.csv"):
                 (path / name).write_text(header + "".join(r + ",1,1\n" for r in records))
-            client = app.test_client()
+            client = signed_client(self)
             url = "/api/incidents"
             self.assertEqual(len(client.get(url).json["items"]), 20)
             self.assertEqual(len(client.get(url + "?page=2").json["items"]), 1)

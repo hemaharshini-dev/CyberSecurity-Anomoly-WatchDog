@@ -1,7 +1,8 @@
+import { apiFetch, base } from '../session';
 import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = base;
 
 const rules = [
     { name: 'Rule 1', endpoint: '/api/rule1' },
@@ -21,7 +22,7 @@ const Charts = () => {
             const chartData = await Promise.all(
                 rules.map(async (rule) => {
                     try {
-                        const response = await fetch(`${API_BASE_URL}${rule.endpoint}`);
+                        const response = await apiFetch(`${API_BASE_URL}${rule.endpoint}`);
                         if (!response.ok) {
                             throw new Error(`HTTP error! status: ${response.status}`);
                         }

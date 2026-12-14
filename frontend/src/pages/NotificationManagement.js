@@ -1,197 +1,92 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Button, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
+import { apiFetch, base } from '../session';
 
-import React, { useState, useEffect } from 'react';
-import { Box, Typography, TextField, Button, List, ListItem, ListItemText, ListItemSecondaryAction, IconButton, Paper, MenuItem, Select, InputLabel, FormControl } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
+const url = base + '/api/notifications';
+const initial = { type: 'Email', recipient: '', enabled: false, priority: 'high',
+    message_template: 'SentinelOps: {priority} priority incident {incident_id} at {timestamp}.' };
 
-const API_BASE_URL = 'http://localhost:5000';
+export default function NotificationManagement() {
+    const [routes, setRoutes] = useState([]);
+    const [form, setForm] = useState(initial);
+    const [status, setStatus] = useState(null);
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
 
-const NotificationManagement = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [newNotificationType, setNewNotificationType] = useState('Email');
-  const [newNotificationRecipient, setNewNotificationRecipient] = useState('');
-  const [newNotificationMessageTemplate, setNewNotificationMessageTemplate] = useState('');
-  const [editingNotificationId, setEditingNotificationId] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/notifications`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
-      setNotifications(data);
-    } catch (e) {
-      setError(e.message);
+    async function load() {
+        const response = await apiFetch(url);
+        if (!response.ok) throw new Error('Cannot load recipients.');
+        setRoutes(await response.json());
     }
-  };
+    useEffect(() => {
+        load().catch(e => setError(e.message));
+        async function refresh() {
+            try {
+                const response = await apiFetch(url + '/status');
+                if (!response.ok) throw new Error();
+                setStatus(await response.json());
+            } catch { setStatus(null); }
+        }
+        refresh();
+        const timer = setInterval(refresh, 10000);
+        return () => clearInterval(timer);
+    }, []);
 
-  const handleAddNotification = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/notifications`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          type: newNotificationType,
-          recipient: newNotificationRecipient,
-          message_template: newNotificationMessageTemplate,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      setNewNotificationType('Email');
-      setNewNotificationRecipient('');
-      setNewNotificationMessageTemplate('');
-      fetchNotifications();
-    } catch (e) {
-      setError(e.message);
+    async function save(event, remove) {
+        event.preventDefault();
+        if (remove && !window.confirm('Remove ' + remove.recipient + '?')) return;
+        setBusy(true);
+        setError('');
+        try {
+            const id = remove?.id || form.id;
+            const response = await apiFetch(id ? url + '/' + encodeURIComponent(id) : url, {
+                method: remove ? 'DELETE' : id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: remove ? undefined : JSON.stringify(form)
+            });
+            if (!response.ok) throw new Error((await response.json()).error || 'Could not save recipient.');
+            setForm(initial);
+            await load();
+        } catch (e) { setError(e.message); }
+        finally { setBusy(false); }
     }
-  };
 
-  const handleEditNotification = (notification) => {
-    setEditingNotificationId(notification.id);
-    setNewNotificationType(notification.type);
-    setNewNotificationRecipient(notification.recipient);
-    setNewNotificationMessageTemplate(notification.message_template);
-  };
-
-  const handleUpdateNotification = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/notifications/${editingNotificationId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          type: newNotificationType,
-          recipient: newNotificationRecipient,
-          message_template: newNotificationMessageTemplate,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      setEditingNotificationId(null);
-      setNewNotificationType('Email');
-      setNewNotificationRecipient('');
-      setNewNotificationMessageTemplate('');
-      fetchNotifications();
-    } catch (e) {
-      setError(e.message);
-    }
-  };
-
-  const handleDeleteNotification = async (id) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/notifications/${id}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      fetchNotifications();
-    } catch (e) {
-      setError(e.message);
-    }
-  };
-
-  return (
-    <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Notification Management
-      </Typography>
-      {error && <Typography color="error">Error: {error}</Typography>}
-      <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          {editingNotificationId ? 'Edit Notification' : 'Add New Notification'}
-        </Typography>
-        <FormControl fullWidth sx={{ mb: 2 }}>
-          <InputLabel id="notification-type-label">Notification Type</InputLabel>
-          <Select
-            labelId="notification-type-label"
-            value={newNotificationType}
-            label="Notification Type"
-            onChange={(e) => setNewNotificationType(e.target.value)}
-          >
-            <MenuItem value="Email">Email</MenuItem>
-            {/* Add other types like SMS, Slack if needed */}
-          </Select>
-        </FormControl>
-        <TextField
-          label="Recipient (e.g., email@example.com)"
-          fullWidth
-          value={newNotificationRecipient}
-          onChange={(e) => setNewNotificationRecipient(e.target.value)}
-          sx={{ mb: 2 }}
-        />
-        <TextField
-          label="Message Template (e.g., Anomaly {rule_name} detected at {timestamp})"
-          fullWidth
-          multiline
-          rows={4}
-          value={newNotificationMessageTemplate}
-          onChange={(e) => setNewNotificationMessageTemplate(e.target.value)}
-          sx={{ mb: 2 }}
-        />
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={editingNotificationId ? handleUpdateNotification : handleAddNotification}
-        >
-          {editingNotificationId ? 'Update Notification' : 'Add Notification'}
-        </Button>
-        {editingNotificationId && (
-          <Button
-            variant="outlined"
-            color="secondary"
-            onClick={() => {
-              setEditingNotificationId(null);
-              setNewNotificationType('Email');
-              setNewNotificationRecipient('');
-              setNewNotificationMessageTemplate('');
-            }}
-            sx={{ ml: 2 }}
-          >
-            Cancel
-          </Button>
-        )}
-      </Paper>
-
-      <Typography variant="h5" component="h2" gutterBottom sx={{ mt: 4 }}>
-        Existing Notifications
-      </Typography>
-      <List component={Paper} elevation={3}>
-        {notifications.map((notification) => (
-          <ListItem key={notification.id} divider>
-            <ListItemText
-              primary={`${notification.type} to ${notification.recipient}`}
-              secondary={
-                <Typography component="span" variant="body2" color="textPrimary">
-                  Template: {notification.message_template}
-                </Typography>
-              }
-            />
-            <ListItemSecondaryAction>
-              <IconButton edge="end" aria-label="edit" onClick={() => handleEditNotification(notification)}>
-                <EditIcon />
-              </IconButton>
-              <IconButton edge="end" aria-label="delete" onClick={() => handleDeleteNotification(notification.id)}>
-                <DeleteIcon />
-              </IconButton>
-            </ListItemSecondaryAction>
-          </ListItem>
-        ))}
-      </List>
-    </Box>
-  );
-};
-
-export default NotificationManagement;
+    return <Stack spacing={2} maxWidth={900}>
+        <Typography variant="h4">Notification management</Typography>
+        <Typography>All users receive in-app notifications. Email is optional and applies to new incidents and priority escalations.</Typography>
+        <Alert severity={status?.configured ? 'success' : 'info'}>
+            {status?.configured ? 'SMTP settings present. Enabled recipients will receive matching notifications.'
+                : status ? 'Email is off. Configure SMTP in the backend .env to enable delivery.' : 'Checking mail settings…'}
+        </Alert>
+        <Paper sx={{ p: 2 }}>
+            <Stack component="form" spacing={2} onSubmit={save}>
+                <TextField required type="email" label="Email recipient" value={form.recipient}
+                    onChange={e => setForm({ ...form, recipient: e.target.value })} />
+                <TextField select label="Priority" value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value })}>
+                    <MenuItem value="high">High only</MenuItem>
+                    <MenuItem value="all">High and medium</MenuItem>
+                </TextField>
+                <TextField required label="Message template" multiline minRows={2} value={form.message_template}
+                    helperText="Available fields: {priority}, {incident_id}, {timestamp}"
+                    onChange={e => setForm({ ...form, message_template: e.target.value })} />
+                <FormControlLabel label="Send email to this recipient" control={<Switch checked={form.enabled}
+                    onChange={e => setForm({ ...form, enabled: e.target.checked })} />} />
+                {error && <Alert severity="error">{error}</Alert>}
+                <Stack direction="row" spacing={1}>
+                    <Button disabled={busy} type="submit" variant="contained">{form.id ? 'Save changes' : 'Add recipient'}</Button>
+                    {form.id && <Button onClick={() => setForm(initial)}>Cancel</Button>}
+                </Stack>
+            </Stack>
+        </Paper>
+        {routes.map(r => <Stack key={r.id} direction="row" alignItems="center">
+            <Typography sx={{ flex: 1 }}>{r.recipient} · {r.priority} · {r.enabled ? 'Enabled' : 'Disabled'}</Typography>
+            <Button disabled={busy} onClick={() => setForm(r)}>Edit</Button>
+            <Button disabled={busy} color="error" onClick={e => save(e, r)}>Delete</Button>
+        </Stack>)}
+        <Typography variant="h6">Recent email deliveries</Typography>
+        {status?.deliveries.length === 0 && <Typography>No deliveries recorded.</Typography>}
+        {status?.deliveries.map(d => <Typography key={d.notice + d.recipient}>
+            #{d.notice} · {d.recipient} · {d.state} · Attempts {d.attempts}
+        </Typography>)}
+    </Stack>;
+}
